@@ -1,0 +1,4046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>开奖数据实时展示</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #3b82f6;
+            --accent: #60a5fa;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --border: rgba(37, 99, 235, 0.2);
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        .current-result {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .period {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 15px;
+        }
+
+        .numbers {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 15px 0;
+            letter-spacing: 2px;
+        }
+
+        .sum-tag {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .opentime {
+            font-size: 15px;
+            color: var(--text-light);
+            margin-top: 15px;
+        }
+
+        .countdown {
+            margin-top: 15px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #f59e0b;
+            background: #fef3c7;
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .countdown.highlight {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title i {
+            color: var(--primary);
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .history-table th {
+            background: var(--primary);
+            color: white;
+            padding: 14px 12px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .history-table th:first-child {
+            border-radius: 8px 0 0 0;
+        }
+
+        .history-table th:last-child {
+            border-radius: 0 8px 0 0;
+        }
+
+        .history-table td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .history-table tr:hover td {
+            background: #f1f5f9;
+        }
+
+        .result-correct {
+            color: #10b981;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .result-wrong {
+            color: #ef4444;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .result-partial {
+            color: #f59e0b;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .error {
+            color: #ef4444;
+            padding: 16px;
+            background: #fef2f2;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border-left: 4px solid #ef4444;
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--text-light);
+            margin-top: 5px;
+        }
+
+        .prediction-card {
+            background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+            border: 1px solid #10b981;
+            margin-top: 20px;
+        }
+
+        .prediction-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #065f46;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .prediction-content {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .prediction-item {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .prediction-label {
+            font-size: 13px;
+            color: #047857;
+            margin-bottom: 8px;
+        }
+
+        .prediction-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #059669;
+        }
+
+        .prediction-value.kill {
+            color: #dc2626;
+        }
+
+        .prediction-value.recommend {
+            color: #0891b2;
+        }
+
+        .prediction-detail {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 12px;
+            font-size: 14px;
+            color: #065f46;
+            line-height: 1.8;
+        }
+
+        .prediction-detail strong {
+            color: #059669;
+        }
+
+        .final-recommend {
+            margin-top: 15px;
+            padding: 20px;
+            background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+            color: white;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .final-recommend-title {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .final-recommend-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid var(--border);
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-light);
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            .card {
+                padding: 16px;
+            }
+
+            .numbers {
+                font-size: 28px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .history-table {
+                font-size: 14px;
+            }
+
+            .history-table th,
+            .history-table td {
+                padding: 10px 8px;
+            }
+
+            .tab-buttons {
+                flex-direction: column;
+            }
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn:hover {
+            background: #eff6ff;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-database"></i> 开奖数据实时展示</h1>
+            <p>实时获取最新开奖数据</p>
+        </div>
+
+        <div id="error" class="error"></div>
+
+        <div class="card">
+            <div class="section-title">
+                <i class="fas fa-chart-line"></i>
+                <span>最新开奖</span>
+            </div>
+
+            <div class="current-result">
+                <div class="period">第 <span id="cur-period">--</span> 期</div>
+                <div class="numbers" id="cur-nums">--+--+--</div>
+                <div class="sum-tag" id="cur-tag">总和: -- (--)</div>
+                <div class="opentime" id="cur-time">开奖时间: --</div>
+                <div id="cd" class="countdown" style="display: none;">
+                    <i class="fas fa-clock"></i> 下一期: <span id="cd-txt">--分--秒</span>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button id="refresh-btn" class="btn btn-primary">
+                    <i class="fas fa-sync-alt"></i> 刷新数据
+                </button>
+            </div>
+        </div>
+
+        <!-- 算法切换选项卡 -->
+        <div class="card">
+            <div class="section-title">
+                <i class="fas fa-calculator"></i>
+                <span>算法预测</span>
+            </div>
+            <div class="tab-buttons" style="grid-template-columns: repeat(6, 1fr); display: grid; gap: 8px;">
+                <button class="tab-btn active" onclick="switchTab('algorithm1')">算法1</button>
+                <button class="tab-btn" onclick="switchTab('algorithm2')">算法2</button>
+                <button class="tab-btn" onclick="switchTab('algorithm3')">算法3</button>
+                <button class="tab-btn" onclick="switchTab('algorithm4')">算法4</button>
+                <button class="tab-btn" onclick="switchTab('algorithm5')">算法5</button>
+                <button class="tab-btn" onclick="switchTab('algorithm6')">算法6</button>
+                <button class="tab-btn" onclick="switchTab('algorithm7')">算法7</button>
+                <button class="tab-btn" onclick="switchTab('algorithm8')">算法8</button>
+                <button class="tab-btn" onclick="switchTab('algorithm9')">算法9</button>
+                <button class="tab-btn" onclick="switchTab('algorithm10')">算法10</button>
+                <button class="tab-btn" onclick="switchTab('algorithm11')">算法11</button>
+                <button class="tab-btn" onclick="switchTab('algorithm12')">算法12</button>
+            </div>
+            <div style="text-align: center; font-size: 12px; color: var(--text-light); margin-top: 10px;">
+                算法1-传统算法 | 算法2-AI多模型 | 算法3-深度学习AI | 算法4-贝叶斯推断 | 算法5-遗传算法 | 算法6-支持向量机 | 算法7-随机森林 | 算法8-强化学习 | 算法9-集成学习 | 算法10-元学习 | 算法11-时间系数算法 | 算法12-综合最优杀组
+            </div>
+        </div>
+
+        <!-- 算法1区域 - 传统算法 -->
+        <div class="card prediction-card" id="algorithm1-section" style="display: none;">
+            <div class="prediction-title">
+                <i class="fas fa-chart-bar"></i>
+                <span>传统算法预测（算法1）</span>
+            </div>
+
+            <div class="prediction-content" style="grid-template-columns: repeat(2, 1fr);">
+                <div class="prediction-item">
+                    <div class="prediction-label">原双组算法</div>
+                    <div class="prediction-value recommend" id="dual-group-result">--</div>
+                </div>
+                <div class="prediction-item">
+                    <div class="prediction-label">杀形态算法1</div>
+                    <div class="prediction-value kill" id="kill-result">--</div>
+                </div>
+                <div class="prediction-item">
+                    <div class="prediction-label">杀形态算法2</div>
+                    <div class="prediction-value kill" id="kill-result-2">--</div>
+                </div>
+            </div>
+
+            <div class="prediction-detail" id="prediction-detail-1">
+                --
+            </div>
+
+            <div class="final-recommend">
+                <div class="final-recommend-title">算法1 最终投注建议</div>
+                <div class="final-recommend-value" id="final-recommend-1">--</div>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-label">双组算法命中率</div>
+                    <div class="stat-value" id="dual-hit-rate">--%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">杀形态1命中率</div>
+                    <div class="stat-value" id="kill-hit-rate">--%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" style="color: #f97316;">杀形态2命中率</div>
+                    <div class="stat-value" id="kill-2-hit-rate" style="color: #f97316;">--%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 算法2区域 - AI多模型集成 -->
+        <div class="card prediction-card" id="algorithm2-section" style="display: none;">
+            <div class="prediction-title">
+                <i class="fas fa-robot"></i>
+                <span>AI多模型集成预测（算法2）</span>
+            </div>
+
+            <div class="prediction-content">
+                <div class="prediction-item">
+                    <div class="prediction-label">AI集成杀组1 (30模型)</div>
+                    <div class="prediction-value kill" id="ai-kill-1-result" style="color: #8b5cf6;">--</div>
+                </div>
+                <div class="prediction-item">
+                    <div class="prediction-label">AI集成杀组2 (30模型)</div>
+                    <div class="prediction-value kill" id="ai-kill-2-result" style="color: #ec4899;">--</div>
+                </div>
+            </div>
+
+            <div class="prediction-detail" id="prediction-detail-2">
+                --
+            </div>
+
+            <div class="final-recommend" style="background: linear-gradient(135deg, #7c3aed 0%, #9333ea 100%);">
+                <div class="final-recommend-title">算法2 最终投注建议</div>
+                <div class="final-recommend-value" id="final-recommend-2">--</div>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-label" style="color: #8b5cf6;">AI杀组1命中率</div>
+                    <div class="stat-value" id="ai-kill-1-hit-rate" style="color: #8b5cf6;">--%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" style="color: #ec4899;">AI杀组2命中率</div>
+                    <div class="stat-value" id="ai-kill-2-hit-rate" style="color: #ec4899;">--%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">综合命中率</div>
+                    <div class="stat-value" id="ai-combined-hit-rate">--%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 算法3区域 - 深度学习AI -->
+        <div class="card prediction-card" id="algorithm3-section" style="display: none;">
+            <div class="prediction-title">
+                <i class="fas fa-brain"></i>
+                <span>深度学习AI预测（算法3）</span>
+            </div>
+
+            <div class="prediction-content">
+                <div class="prediction-item">
+                    <div class="prediction-label">深度AI杀组1 (50层神经网络)</div>
+                    <div class="prediction-value kill" id="deep-ai-kill-1-result" style="color: #f59e0b;">--</div>
+                </div>
+                <div class="prediction-item">
+                    <div class="prediction-label">深度AI杀组2 (50层神经网络)</div>
+                    <div class="prediction-value kill" id="deep-ai-kill-2-result" style="color: #ef4444;">--</div>
+                </div>
+            </div>
+
+            <div class="prediction-detail" id="prediction-detail-3">
+                --
+            </div>
+
+            <div class="final-recommend" style="background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);">
+                <div class="final-recommend-title">算法3 最终投注建议</div>
+                <div class="final-recommend-value" id="final-recommend-3">--</div>
+            </div>
+
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-label" style="color: #f59e0b;">深度AI杀组1命中率</div>
+                    <div class="stat-value" id="deep-ai-kill-1-hit-rate" style="color: #f59e0b;">--%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label" style="color: #ef4444;">深度AI杀组2命中率</div>
+                    <div class="stat-value" id="deep-ai-kill-2-hit-rate" style="color: #ef4444;">--%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">综合命中率</div>
+                    <div class="stat-value" id="deep-ai-combined-hit-rate">--%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 算法1历史记录 -->
+        <div class="card" id="history-card-1">
+            <div class="section-title">
+                <i class="fas fa-history"></i>
+                <span>算法1 历史记录（最近30期）</span>
+            </div>
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>期号</th>
+                        <th>开奖号码</th>
+                        <th>大小单双</th>
+                        <th>双组预测</th>
+                        <th>双组对错</th>
+                        <th>杀形态1</th>
+                        <th>杀1对错</th>
+                        <th>杀形态2</th>
+                        <th>杀2对错</th>
+                        <th>开奖时间</th>
+                    </tr>
+                </thead>
+                <tbody id="history-tbody-1"></tbody>
+            </table>
+        </div>
+
+        <!-- 算法2历史记录 -->
+        <div class="card" id="history-card-2" style="display: none;">
+            <div class="section-title">
+                <i class="fas fa-history"></i>
+                <span>算法2 历史记录（最近30期）</span>
+            </div>
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>期号</th>
+                        <th>开奖号码</th>
+                        <th>大小单双</th>
+                        <th>AI杀组1</th>
+                        <th>AI1对错</th>
+                        <th>AI杀组2</th>
+                        <th>AI2对错</th>
+                        <th>最终建议</th>
+                        <th>是否命中</th>
+                        <th>开奖时间</th>
+                    </tr>
+                </thead>
+                <tbody id="history-tbody-2"></tbody>
+            </table>
+        </div>
+
+        <!-- 算法3历史记录 -->
+        <div class="card" id="history-card-3" style="display: none;">
+            <div class="section-title">
+                <i class="fas fa-history"></i>
+                <span>算法3 历史记录（最近30期）</span>
+            </div>
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>期号</th>
+                        <th>开奖号码</th>
+                        <th>大小单双</th>
+                        <th>深度AI杀组1</th>
+                        <th>AI1对错</th>
+                        <th>深度AI杀组2</th>
+                        <th>AI2对错</th>
+                        <th>最终建议</th>
+                        <th>是否命中</th>
+                        <th>开奖时间</th>
+                    </tr>
+                </thead>
+                <tbody id="history-tbody-3"></tbody>
+            </table>
+        </div>
+
+        <!-- 算法4-10的预测区域（使用模板函数生成） -->
+        <div id="algorithms-4-10-container"></div>
+
+        <!-- 算法4-10的历史记录（使用模板函数生成） -->
+        <div id="history-cards-4-10-container"></div>
+    </div>
+
+    <script>
+        const API_URL = 'https://pc28.help/kj.json?limit=30';
+        let data = [];
+        let timer = null;
+        let isFetching = false;
+        let currentTab = 'algorithm1';
+
+        // 切换选项卡
+        function switchTab(tab) {
+            currentTab = tab;
+
+            // 更新按钮状态
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // 找到对应的按钮并设置为active
+            const activeButton = Array.from(buttons).find(btn =>
+                btn.getAttribute('onclick').includes(tab)
+            );
+            if (activeButton) {
+                activeButton.classList.add('active');
+            }
+
+            // 隐藏所有算法区域
+            for (let i = 1; i <= 12; i++) {
+                const section = document.getElementById(`algorithm${i}-section`);
+                const historyCard = document.getElementById(`history-card-${i}`);
+                if (section) section.style.display = 'none';
+                if (historyCard) historyCard.style.display = 'none';
+            }
+
+            // 显示选中的算法区域
+            const algoNum = parseInt(tab.replace('algorithm', ''));
+            const section = document.getElementById(`algorithm${algoNum}-section`);
+            const historyCard = document.getElementById(`history-card-${algoNum}`);
+            if (section) section.style.display = 'block';
+            if (historyCard) historyCard.style.display = 'block';
+        }
+        let nextOpenTime = null;
+        let lastOpenTime = null;
+
+        // 动态生成算法4-10的UI
+        function generateAlgorithmsUI() {
+            const algorithmConfigs = [
+                { num: 4, name: '贝叶斯推断', icon: 'fa-atom', color1: '#06b6d4', color2: '#0891b2' },
+                { num: 5, name: '遗传算法', icon: 'fa-dna', color1: '#10b981', color2: '#059669' },
+                { num: 6, name: '支持向量机', icon: 'fa-project-diagram', color1: '#f97316', color2: '#ea580c' },
+                { num: 7, name: '随机森林', icon: 'fa-tree', color1: '#8b5cf6', color2: '#7c3aed' },
+                { num: 8, name: '强化学习', icon: 'fa-gamepad', color1: '#ec4899', color2: '#db2777' },
+                { num: 9, name: '集成学习', icon: 'fa-layer-group', color1: '#6366f1', color2: '#4f46e5' },
+                { num: 10, name: '元学习', icon: 'fa-rocket', color1: '#14b8a6', color2: '#0d9488' },
+                { num: 11, name: '时间系数算法', icon: 'fa-clock', color1: '#f43f5e', color2: '#e11d48' },
+                { num: 12, name: '综合最优杀组算法', icon: 'fa-star', color1: '#fbbf24', color2: '#f59e0b' }
+            ];
+
+            const algorithmsContainer = document.getElementById('algorithms-4-10-container');
+            const historyContainer = document.getElementById('history-cards-4-10-container');
+
+            algorithmConfigs.forEach(config => {
+                // 生成预测区域
+                const predictionCard = document.createElement('div');
+                predictionCard.className = 'card prediction-card';
+                predictionCard.id = `algorithm${config.num}-section`;
+                predictionCard.style.display = 'none';
+                predictionCard.innerHTML = `
+                    <div class="prediction-title">
+                        <i class="fas ${config.icon}"></i>
+                        <span>${config.name}预测（算法${config.num}）</span>
+                    </div>
+                    <div class="prediction-content">
+                        <div class="prediction-item">
+                            <div class="prediction-label">${config.name}杀组1</div>
+                            <div class="prediction-value kill" id="algo${config.num}-kill-1-result" style="color: ${config.color1};">--</div>
+                        </div>
+                        <div class="prediction-item">
+                            <div class="prediction-label">${config.name}杀组2</div>
+                            <div class="prediction-value kill" id="algo${config.num}-kill-2-result" style="color: ${config.color2};">--</div>
+                        </div>
+                    </div>
+                    <div class="prediction-detail" id="prediction-detail-${config.num}">--</div>
+                    <div class="final-recommend" style="background: linear-gradient(135deg, ${config.color1} 0%, ${config.color2} 100%);">
+                        <div class="final-recommend-title">算法${config.num} 最终投注建议</div>
+                        <div class="final-recommend-value" id="final-recommend-${config.num}">--</div>
+                    </div>
+                    <div class="stats-row">
+                        <div class="stat-item">
+                            <div class="stat-label" style="color: ${config.color1};">${config.name}杀组1命中率</div>
+                            <div class="stat-value" id="algo${config.num}-kill-1-hit-rate" style="color: ${config.color1};">--%</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label" style="color: ${config.color2};">${config.name}杀组2命中率</div>
+                            <div class="stat-value" id="algo${config.num}-kill-2-hit-rate" style="color: ${config.color2};">--%</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">综合命中率</div>
+                            <div class="stat-value" id="algo${config.num}-combined-hit-rate">--%</div>
+                        </div>
+                    </div>
+                `;
+                algorithmsContainer.appendChild(predictionCard);
+
+                // 生成历史记录卡片
+                const historyCard = document.createElement('div');
+                historyCard.className = 'card';
+                historyCard.id = `history-card-${config.num}`;
+                historyCard.style.display = 'none';
+                historyCard.innerHTML = `
+                    <div class="section-title">
+                        <i class="fas fa-history"></i>
+                        <span>算法${config.num} 历史记录（最近30期）</span>
+                    </div>
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>期号</th>
+                                <th>开奖号码</th>
+                                <th>大小单双</th>
+                                <th>${config.name}杀组1</th>
+                                <th>对错</th>
+                                <th>${config.name}杀组2</th>
+                                <th>对错</th>
+                                <th>最终建议</th>
+                                <th>命中</th>
+                                <th>开奖时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody-${config.num}"></tbody>
+                    </table>
+                `;
+                historyContainer.appendChild(historyCard);
+            });
+        }
+
+        async function fetchData() {
+            if (isFetching) return;
+            isFetching = true;
+
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const json = await response.json();
+
+                if (json.message === 'success' && json.data) {
+                    data = json.data;
+                    renderCurrent();
+                    renderHistory();
+                    setupCountdown();
+                    renderPrediction();
+                    calculateHitRates();
+                    hideError();
+                } else {
+                    throw new Error('数据格式错误');
+                }
+            } catch (e) {
+                showError('获取数据失败：' + e.message);
+            } finally {
+                isFetching = false;
+            }
+        }
+
+        // 初始化时显示当前选中的算法
+        document.addEventListener('DOMContentLoaded', () => {
+            generateAlgorithmsUI();
+            fetchData();
+            document.getElementById('refresh-btn').addEventListener('click', fetchData);
+
+            // 根据currentTab显示对应的算法
+            setTimeout(() => {
+                switchTab(currentTab);
+            }, 100);
+        });
+
+        function renderCurrent() {
+            const latest = data[0];
+            if (!latest) return;
+
+            document.getElementById('cur-period').textContent = latest.qihao || '--';
+
+            const nums = latest.opennum || '';
+            const sumValue = latest.sum || 0;
+            const tag = getTag(sumValue);
+
+            document.getElementById('cur-nums').textContent = nums ? `${nums}=${sumValue}` : '--+--=--';
+            document.getElementById('cur-tag').textContent = `大小单双: ${tag}`;
+            document.getElementById('cur-time').textContent = '开奖时间: ' + (latest.opentime || '--');
+        }
+
+        function renderHistory() {
+            renderHistoryAlgorithm1();
+            renderHistoryAlgorithm2();
+            renderHistoryAlgorithm3();
+            renderHistoryAlgorithms4to10();
+            renderHistoryAlgorithm11();
+            renderHistoryAlgorithm12();
+        }
+
+        // 渲染算法1历史记录
+        function renderHistoryAlgorithm1() {
+            const tbody = document.getElementById('history-tbody-1');
+            tbody.innerHTML = '';
+
+            for (let i = 0; i < data.length - 1; i++) {
+                const currentItem = data[i];
+                const currentSum = parseInt(currentItem.sum) || 0;
+                const currentTag = getTag(currentSum);
+                const nums = currentItem.opennum || '';
+                const sumValue = currentItem.sum || 0;
+
+                const predictionData = data.slice(i + 1, i + 1 + 3);
+
+                if (predictionData.length < 3) continue;
+
+                const predictionResult = calculatePredictionResultAlgorithm1(predictionData, currentTag);
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${currentItem.qihao || '--'}</td>
+                    <td style="font-weight: 600; color: var(--primary);">${nums ? `${nums}=${sumValue}` : '--+--=--'}</td>
+                    <td>${getTag(sumValue)}</td>
+                    <td style="font-size: 12px;">${predictionResult.dualPrediction || '--'}</td>
+                    <td class="${predictionResult.dualResultClass}">${predictionResult.dualResultText}</td>
+                    <td style="font-size: 12px; color: #ef4444;">${predictionResult.killPrediction || '--'}</td>
+                    <td class="${predictionResult.killResultClass}">${predictionResult.killResultText}</td>
+                    <td style="font-size: 12px; color: #f97316;">${predictionResult.kill2Prediction || '--'}</td>
+                    <td class="${predictionResult.kill2ResultClass}">${predictionResult.kill2ResultText}</td>
+                    <td style="color: var(--text-light); font-size: 12px;">${formatTime(currentItem.opentime)}</td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        // 渲染算法2历史记录
+        function renderHistoryAlgorithm2() {
+            const tbody = document.getElementById('history-tbody-2');
+            tbody.innerHTML = '';
+
+            for (let i = 0; i < data.length - 1; i++) {
+                const currentItem = data[i];
+                const currentSum = parseInt(currentItem.sum) || 0;
+                const currentTag = getShape(currentSum);
+                const nums = currentItem.opennum || '';
+                const sumValue = currentItem.sum || 0;
+
+                const predictionData = data.slice(i + 1, i + 1 + 10);
+
+                if (predictionData.length < 10) continue;
+
+                const predictionResult = calculatePredictionResultAlgorithm2(predictionData, currentTag);
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${currentItem.qihao || '--'}</td>
+                    <td style="font-weight: 600; color: var(--primary);">${nums ? `${nums}=${sumValue}` : '--+--=--'}</td>
+                    <td>${getTag(sumValue)}</td>
+                    <td style="font-size: 12px; color: #8b5cf6;">${predictionResult.aiKill1Prediction || '--'}</td>
+                    <td class="${predictionResult.aiKill1ResultClass}">${predictionResult.aiKill1ResultText}</td>
+                    <td style="font-size: 12px; color: #ec4899;">${predictionResult.aiKill2Prediction || '--'}</td>
+                    <td class="${predictionResult.aiKill2ResultClass}">${predictionResult.aiKill2ResultText}</td>
+                    <td style="font-size: 12px; color: #065f46;">${predictionResult.finalRecommend || '--'}</td>
+                    <td class="${predictionResult.finalResultClass}">${predictionResult.finalResultText}</td>
+                    <td style="color: var(--text-light); font-size: 12px;">${formatTime(currentItem.opentime)}</td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        // 计算算法1预测结果
+        function calculatePredictionResultAlgorithm1(predictionData, actualTag) {
+            if (predictionData.length < 3) {
+                return {
+                    dualPrediction: '--',
+                    dualResultClass: '',
+                    dualResultText: '--',
+                    killPrediction: '--',
+                    killResultClass: '',
+                    killResultText: '--',
+                    kill2Prediction: '--',
+                    kill2ResultClass: '',
+                    kill2ResultText: '--'
+                };
+            }
+
+            try {
+                const dualResult = dualGroupAlgorithm(predictionData);
+                const killResult = killShapeAlgorithm(predictionData);
+                const killResult2 = killShapeAlgorithm2(predictionData);
+
+                let dualPrediction = dualResult.shapes ? dualResult.shapes.join('、') : '--';
+                let killPrediction = killResult.killShape || '--';
+                let kill2Prediction = killResult2.killShape || '--';
+
+                let dualIsCorrect = false;
+                if (dualResult.shapes && dualResult.shapes.length > 0) {
+                    dualIsCorrect = dualResult.shapes.includes(actualTag);
+                }
+
+                let killIsCorrect = false;
+                if (killResult.killShape) {
+                    killIsCorrect = actualTag !== killResult.killShape;
+                }
+
+                let kill2IsCorrect = false;
+                if (killResult2.killShape) {
+                    kill2IsCorrect = actualTag !== killResult2.killShape;
+                }
+
+                return {
+                    dualPrediction: dualPrediction,
+                    dualResultClass: dualIsCorrect ? 'result-correct' : 'result-wrong',
+                    dualResultText: dualIsCorrect ? '中' : '错',
+                    killPrediction: killPrediction,
+                    killResultClass: killIsCorrect ? 'result-correct' : 'result-wrong',
+                    killResultText: killIsCorrect ? '中' : '错',
+                    kill2Prediction: kill2Prediction,
+                    kill2ResultClass: kill2IsCorrect ? 'result-correct' : 'result-wrong',
+                    kill2ResultText: kill2IsCorrect ? '中' : '错'
+                };
+            } catch (e) {
+                console.error('预测计算错误:', e);
+                return {
+                    dualPrediction: '--',
+                    dualResultClass: '',
+                    dualResultText: '--',
+                    killPrediction: '--',
+                    killResultClass: '',
+                    killResultText: '--',
+                    kill2Prediction: '--',
+                    kill2ResultClass: '',
+                    kill2ResultText: '--'
+                };
+            }
+        }
+
+        // 计算算法2预测结果
+        function calculatePredictionResultAlgorithm2(predictionData, actualTag) {
+            if (predictionData.length < 10) {
+                return {
+                    aiKill1Prediction: '--',
+                    aiKill1ResultClass: '',
+                    aiKill1ResultText: '--',
+                    aiKill2Prediction: '--',
+                    aiKill2ResultClass: '',
+                    aiKill2ResultText: '--',
+                    finalRecommend: '--',
+                    finalResultClass: '',
+                    finalResultText: '--'
+                };
+            }
+
+            try {
+                const aiKillResult = aiIntegratedKillAlgorithm(predictionData);
+
+                let aiKill1Prediction = aiKillResult.aiKillGroup1 || '--';
+                let aiKill2Prediction = aiKillResult.aiKillGroup2 || '--';
+
+                let aiKill1IsCorrect = false;
+                if (aiKillResult.aiKillGroup1) {
+                    aiKill1IsCorrect = actualTag !== aiKillResult.aiKillGroup1;
+                }
+
+                let aiKill2IsCorrect = false;
+                if (aiKillResult.aiKillGroup2) {
+                    aiKill2IsCorrect = actualTag !== aiKillResult.aiKillGroup2;
+                }
+
+                // 计算最终建议（排除杀组）
+                const shapes = ['小双', '小单', '大单', '大双'];
+                let finalRecommend = shapes.filter(s =>
+                    s !== aiKill1Prediction && s !== aiKill2Prediction && s !== '--'
+                ).join('、');
+
+                let finalIsCorrect = false;
+                if (finalRecommend && finalRecommend.includes(actualTag)) {
+                    finalIsCorrect = true;
+                }
+
+                return {
+                    aiKill1Prediction: aiKill1Prediction,
+                    aiKill1ResultClass: aiKill1IsCorrect ? 'result-correct' : 'result-wrong',
+                    aiKill1ResultText: aiKill1IsCorrect ? '中' : '错',
+                    aiKill2Prediction: aiKill2Prediction,
+                    aiKill2ResultClass: aiKill2IsCorrect ? 'result-correct' : 'result-wrong',
+                    aiKill2ResultText: aiKill2IsCorrect ? '中' : '错',
+                    finalRecommend: finalRecommend || '--',
+                    finalResultClass: finalIsCorrect ? 'result-correct' : 'result-wrong',
+                    finalResultText: finalIsCorrect ? '中' : '错'
+                };
+            } catch (e) {
+                console.error('AI预测计算错误:', e);
+                return {
+                    aiKill1Prediction: '--',
+                    aiKill1ResultClass: '',
+                    aiKill1ResultText: '--',
+                    aiKill2Prediction: '--',
+                    aiKill2ResultClass: '',
+                    aiKill2ResultText: '--',
+                    finalRecommend: '--',
+                    finalResultClass: '',
+                    finalResultText: '--'
+                };
+            }
+        }
+
+        function getTag(sum) {
+            if (sum === 0 || sum === undefined || sum === null) return '--';
+            const size = sum >= 14 ? '大' : '小';
+            const oe = sum % 2 === 0 ? '双' : '单';
+            return size + oe;
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return '--';
+            try {
+                const parts = timeStr.split(' ');
+                if (parts.length >= 2) {
+                    const datePart = parts[0];
+                    const timePart = parts[1];
+                    const dateParts = datePart.split('-');
+                    if (dateParts.length === 3) {
+                        return `${dateParts[1]}-${dateParts[2]} ${timePart}`;
+                    }
+                }
+                return timeStr;
+            } catch (e) {
+                return timeStr;
+            }
+        }
+
+        function setupCountdown() {
+            if (timer) clearInterval(timer);
+
+            const latest = data[0];
+            if (!latest) {
+                document.getElementById('cd').style.display = 'none';
+                return;
+            }
+
+            console.log('最新数据:', latest);
+            console.log('开奖时间字段:', latest.opentime);
+
+            // 如果没有开奖时间，使用当前时间作为起点
+            if (!latest.opentime) {
+                nextOpenTime = new Date(Date.now() + 3 * 60 * 1000);
+                document.getElementById('cd').style.display = 'inline-block';
+                tick();
+                timer = setInterval(tick, 1000);
+                return;
+            }
+
+            try {
+                const timeStr = latest.opentime.trim();
+                console.log('时间字符串:', timeStr);
+                const parts = timeStr.split(' ');
+                console.log('时间分割:', parts);
+
+                // 如果只有时间部分，没有日期部分
+                if (parts.length === 1) {
+                    const timePart = parts[0];
+                    const [hours, minutes, seconds] = timePart.split(':').map(Number);
+                    console.log('纯时间格式:', { hours, minutes, seconds });
+
+                    // 假设是今天的这个时间
+                    const now = new Date();
+                    const todayAtTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes, seconds || 0);
+
+                    // 如果这个时间已经过去了，使用今天+3分30秒
+                    if (todayAtTime.getTime() < now.getTime() - 60 * 1000) {
+                        nextOpenTime = new Date(Date.now() + 3 * 60 * 1000);
+                    } else {
+                        // 否则使用解析的时间
+                        const interval = 3 * 60 * 1000 + 30 * 1000;
+                        const timeSinceLastOpen = now.getTime() - todayAtTime.getTime();
+                        const periodsPassed = Math.floor(timeSinceLastOpen / interval);
+                        nextOpenTime = new Date(todayAtTime.getTime() + (periodsPassed + 1) * interval);
+                    }
+                } else {
+                    const [datePart, timePart] = parts;
+                    const [year, month, day] = datePart.split('-').map(Number);
+                    const [hours, minutes, seconds] = timePart.split(':').map(Number);
+
+                    console.log('解析后:', { year, month, day, hours, minutes, seconds });
+
+                    // 解析上期开奖时间
+                    lastOpenTime = new Date(year, month - 1, day, hours, minutes, seconds || 0);
+                    console.log('上期开奖时间对象:', lastOpenTime);
+
+                    // 基于上期开奖时间，计算应该有多少期过去了
+                    const now = Date.now();
+                    const timeSinceLastOpen = now - lastOpenTime.getTime();
+                    const interval = 3 * 60 * 1000 + 30 * 1000; // 3分30秒
+                    const periodsPassed = Math.floor(timeSinceLastOpen / interval);
+
+                    // 下一期开奖时间 = 上期开奖时间 + (经过的期数 + 1) * 间隔
+                    nextOpenTime = new Date(lastOpenTime.getTime() + (periodsPassed + 1) * interval);
+
+                    console.log('上期开奖时间:', lastOpenTime);
+                    console.log('经过的期数:', periodsPassed);
+                    console.log('下一期开奖时间:', nextOpenTime);
+                    console.log('下一期时间戳:', nextOpenTime.getTime());
+                    console.log('当前时间戳:', now);
+                    console.log('剩余毫秒:', nextOpenTime.getTime() - now);
+                }
+
+            } catch (e) {
+                console.error('时间解析错误:', e);
+                console.error('错误堆栈:', e.stack);
+                // 出错时，使用当前时间+3分钟
+                nextOpenTime = new Date(Date.now() + 3 * 60 * 1000);
+            }
+
+            document.getElementById('cd').style.display = 'inline-block';
+            tick();
+
+            timer = setInterval(tick, 1000);
+        }
+
+        function tick() {
+            const now = Date.now();
+
+            console.log('Tick执行中, nextOpenTime:', nextOpenTime);
+
+            // 检查 nextOpenTime 是否有效
+            if (!nextOpenTime) {
+                console.log('nextOpenTime为空，隐藏倒计时');
+                document.getElementById('cd').style.display = 'none';
+                return;
+            }
+
+            if (isNaN(nextOpenTime.getTime())) {
+                console.log('nextOpenTime时间无效，隐藏倒计时');
+                document.getElementById('cd').style.display = 'none';
+                return;
+            }
+
+            const diff = nextOpenTime.getTime() - now;
+            console.log('剩余时间(毫秒):', diff);
+
+            const cdEl = document.getElementById('cd');
+            const cdTxt = document.getElementById('cd-txt');
+
+            // 倒计时结束，自动刷新数据
+            if (diff <= 0) {
+                clearInterval(timer);
+                cdTxt.textContent = '正在开奖...';
+                cdEl.classList.add('highlight');
+                console.log('倒计时结束，准备刷新数据');
+                if (!isFetching) {
+                    setTimeout(() => fetchData(), 2000);
+                }
+                return;
+            }
+
+            const m = Math.floor(diff / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            const timeText = `${m}分${String(s).padStart(2, '0')}秒`;
+            console.log('显示倒计时:', timeText);
+            cdTxt.textContent = timeText;
+
+            if (diff < 30000) {
+                cdEl.classList.add('highlight');
+            } else {
+                cdEl.classList.remove('highlight');
+            }
+        }
+
+        function showError(msg) {
+            const errorEl = document.getElementById('error');
+            errorEl.textContent = msg;
+            errorEl.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+
+        /* ================= 预测算法 ================= */
+
+        // 解析开奖号码字符串为数字数组
+        function parseNumbers(opennum) {
+            if (!opennum) return [0, 0, 0];
+            const parts = opennum.split('+');
+            return parts.map(p => parseInt(p) || 0);
+        }
+
+        // 根据和值获取形态（小单/小双/大单/大双）
+        function getShape(sum) {
+            const size = sum >= 14 ? '大' : '小';
+            const oe = sum % 2 === 0 ? '双' : '单';
+            return size + oe;
+        }
+
+        // 原双组算法
+        function dualGroupAlgorithm(data) {
+            if (data.length < 3) {
+                return {
+                    shapes: [],
+                    detail: '数据不足，需要至少3期数据'
+                };
+            }
+
+            // 上上期、上期、本期
+            const prevPrev = data[2];
+            const prev = data[1];
+            const current = data[0];
+
+            const prevPrevNums = parseNumbers(prevPrev.opennum);
+            const prevNums = parseNumbers(prev.opennum);
+            const currNums = parseNumbers(current.opennum);
+
+            const prevPrevSum = parseInt(prevPrev.sum) || 0;
+            const prevSum = parseInt(prev.sum) || 0;
+
+            // 第一组和值
+            const group1Sum = Math.abs(prevPrevSum - prevSum) + currNums[1] + currNums[2];
+
+            // 第二组和值
+            const group2Sum = prevNums[0] + currNums[1];
+
+            // 转换为形态
+            const group1Shape = getShape(group1Sum);
+            const group2Shape = getShape(group2Sum);
+
+            // 判断是否相同
+            if (group1Shape !== group2Shape) {
+                // 不同，直接投注这两个形态
+                return {
+                    shapes: [group1Shape, group2Shape],
+                    detail: `第一组和值: ${group1Sum} → ${group1Shape}，第二组和值: ${group2Sum} → ${group2Shape}，两组不同，推荐: ${group1Shape}、${group2Shape}`
+                };
+            } else {
+                // 相同，查表
+                const sameMap = {
+                    '小双': ['小单', '大单'],
+                    '小单': ['大单', '大双'],
+                    '大单': ['小双', '大双'],
+                    '大双': ['小单', '小双']
+                };
+
+                const recommendShapes = sameMap[group1Shape] || [];
+                return {
+                    shapes: recommendShapes,
+                    detail: `第一组和值: ${group1Sum} → ${group1Shape}，第二组和值: ${group2Sum} → ${group2Shape}，两组相同，根据规则推荐: ${recommendShapes.join('、')}`
+                };
+            }
+        }
+
+        // 新杀形态算法
+        function killShapeAlgorithm(data) {
+            if (data.length < 1) {
+                return {
+                    killShape: null,
+                    detail: '数据不足'
+                };
+            }
+
+            const current = data[0];
+            const sum = parseInt(current.sum) || 0;
+            const period = current.qihao || '0';
+
+            // 提取期号末两位
+            const periodEnd = parseInt(period.slice(-2)) || 0;
+
+            // 解析开奖时间
+            let timeValue = 0;
+            try {
+                const timePart = current.opentime.split(' ')[1];
+                if (timePart) {
+                    const [hours, minutes] = timePart.split(':').map(Number);
+                    timeValue = hours + minutes / 60;
+                }
+            } catch (e) {
+                console.error('时间解析错误:', e);
+            }
+
+            // 计算 X
+            let x = 0;
+            if (periodEnd > 0) {
+                x = (sum * 3 / periodEnd) * timeValue;
+            }
+
+            // X 保留2位小数
+            x = Math.round(x * 100) / 100;
+
+            // 取小数点后第一位数字作为 g
+            let g;
+            const xStr = x.toString();
+            const decimalIndex = xStr.indexOf('.');
+
+            if (decimalIndex !== -1 && decimalIndex + 1 < xStr.length) {
+                g = parseInt(xStr[decimalIndex + 1]) || 0;
+            } else {
+                g = 0;
+            }
+
+            // 根据g值判断杀的形态
+            const killMap = {
+                0: '小双',
+                1: '小单',
+                2: '小双',
+                3: '小单',
+                4: '小双',
+                5: '大单',
+                6: '大双',
+                7: '大单',
+                8: '大双',
+                9: '大单'
+            };
+
+            const killShape = killMap[g] || null;
+
+            return {
+                killShape: killShape,
+                detail: `和值: ${sum}，期号末两位: ${periodEnd}，时间: ${timeValue.toFixed(4)}，X = ${x.toFixed(2)}，小数点后第一位: ${g}，杀: ${killShape}`
+            };
+        }
+
+        // 杀形态算法2 - 基于小数点前面第一个数字
+        function killShapeAlgorithm2(data) {
+            if (data.length < 1) {
+                return {
+                    killShape: null,
+                    detail: '数据不足'
+                };
+            }
+
+            const current = data[0];
+            const sum = parseInt(current.sum) || 0;
+            const period = current.qihao || '0';
+
+            // 提取期号末两位
+            const periodEnd = parseInt(period.slice(-2)) || 0;
+
+            // 解析开奖时间
+            let timeValue = 0;
+            try {
+                const timePart = current.opentime.split(' ')[1];
+                if (timePart) {
+                    const [hours, minutes] = timePart.split(':').map(Number);
+                    timeValue = hours + minutes / 60;
+                }
+            } catch (e) {
+                console.error('时间解析错误:', e);
+            }
+
+            // 计算 X
+            let x = 0;
+            if (periodEnd > 0) {
+                x = (sum * 3 / periodEnd) * timeValue;
+            }
+
+            // X 保留2位小数
+            x = Math.round(x * 100) / 100;
+
+            // 取小数点前最后一个数字作为 g（整数部分最后一位）
+            let g;
+            const xStr = x.toString();
+            const decimalIndex = xStr.indexOf('.');
+
+            if (decimalIndex !== -1) {
+                // 取小数点前最后一个数字（整数部分最后一位）
+                const intPart = xStr.substring(0, decimalIndex);
+                g = parseInt(intPart.slice(-1)) || 0;
+            } else {
+                // 如果没有小数点，取最后一位
+                g = parseInt(xStr.slice(-1)) || 0;
+            }
+
+            // 根据g值判断杀的形态（不同的映射）
+            const killMap = {
+                0: '大双',
+                1: '大单',
+                2: '大双',
+                3: '大单',
+                4: '大双',
+                5: '小单',
+                6: '小双',
+                7: '小单',
+                8: '小双',
+                9: '小单'
+            };
+
+            const killShape = killMap[g] || null;
+
+            return {
+                killShape: killShape,
+                detail: `和值: ${sum}，期号末两位: ${periodEnd}，时间: ${timeValue.toFixed(4)}，X = ${x.toFixed(2)}，小数点前最后一位: ${g}，杀: ${killShape}`
+            };
+        }
+
+        // 新杀组算法 - 交叉相加法
+        function crossSumKillAlgorithm(data) {
+            if (data.length < 3) {
+                return {
+                    killShape: null,
+                    detail: '数据不足，需要至少3期数据'
+                };
+            }
+
+            // 获取最近3期
+            const current = data[0];    // 14期
+            const prev1 = data[1];      // 15期
+            const prev2 = data[2];      // 16期
+
+            // 解析号码
+            const currNums = parseNumbers(current.opennum);
+            const prev1Nums = parseNumbers(prev1.opennum);
+            const prev2Nums = parseNumbers(prev2.opennum);
+
+            // 14期的C球(第3个) + 15期的A/B/C球 + 16期的C球
+            const c_ball_current = currNums[2];  // 14期C球
+            const a_ball_prev1 = prev1Nums[0];   // 15期A球
+            const b_ball_prev1 = prev1Nums[1];   // 15期B球
+            const c_ball_prev1 = prev1Nums[2];   // 15期C球
+            const c_ball_prev2 = prev2Nums[2];   // 16期C球
+
+            // 计算3个和值
+            const sum1 = c_ball_current + b_ball_prev1 + c_ball_prev2;  // C球 + B球 + C球
+            const sum2 = c_ball_current + a_ball_prev1 + c_ball_prev2;  // C球 + A球 + C球
+            const sum3 = c_ball_current + c_ball_prev1 + c_ball_prev2;  // C球 + C球 + C球
+
+            // 转换为形态
+            const shape1 = getShape(sum1);
+            const shape2 = getShape(sum2);
+            const shape3 = getShape(sum3);
+
+            // 统计形态出现次数
+            const shapeCounts = {};
+            [shape1, shape2, shape3].forEach(s => {
+                shapeCounts[s] = (shapeCounts[s] || 0) + 1;
+            });
+
+            // 查找出现2次或3次的形态
+            let killShape = null;
+            Object.entries(shapeCounts).forEach(([shape, count]) => {
+                if (count >= 2) {
+                    killShape = shape;
+                }
+            });
+
+            const detail = `14期C球:${c_ball_current} + 15期B球:${b_ball_prev1} + 16期C球:${c_ball_prev2} = ${sum1}(${shape1})，` +
+                         `14期C球:${c_ball_current} + 15期A球:${a_ball_prev1} + 16期C球:${c_ball_prev2} = ${sum2}(${shape2})，` +
+                         `14期C球:${c_ball_current} + 15期C球:${c_ball_prev1} + 16期C球:${c_ball_prev2} = ${sum3}(${shape3})，` +
+                         `形态统计: ${JSON.stringify(shapeCounts)}，杀: ${killShape || '无'}`;
+
+            return {
+                killShape: killShape,
+                detail: detail
+            };
+        }
+
+        // 两个算法结合
+        function combineAlgorithms(data) {
+            const dualResult = dualGroupAlgorithm(data);
+            const killResult = killShapeAlgorithm(data);
+            const crossSumKill = crossSumKillAlgorithm(data);
+
+            let shapes = dualResult.shapes || [];
+            const killShape = killResult.killShape;
+            const crossSumKillShape = crossSumKill.killShape;
+
+            // 从推荐形态中删除两种算法都杀的形态
+            const killShapes = [];
+            if (killShape) killShapes.push(killShape);
+            if (crossSumKillShape && crossSumKillShape !== killShape) killShapes.push(crossSumKillShape);
+
+            if (killShapes.length > 0) {
+                shapes = shapes.filter(shape => !killShapes.includes(shape));
+            }
+
+            // 如果过滤后没有形态了，保留原形态
+            if (shapes.length === 0 && dualResult.shapes.length > 0) {
+                shapes = dualResult.shapes;
+            }
+
+            return {
+                shapes: shapes,
+                killShape: killShape,
+                crossSumKillShape: crossSumKillShape,
+                dualShapes: dualResult.shapes,
+                dualDetail: dualResult.detail,
+                killDetail: killResult.detail,
+                crossSumKillDetail: crossSumKill.detail
+            };
+        }
+
+        // 计算命中率
+        function calculateHitRates() {
+            calculateHitRatesAlgorithm1();
+            calculateHitRatesAlgorithm2();
+            calculateHitRatesAlgorithm3();
+            calculateHitRatesAlgorithms4to10();
+            calculateHitRatesAlgorithm11();
+            calculateHitRatesAlgorithm12();
+        }
+
+        // 计算算法1命中率
+        function calculateHitRatesAlgorithm1() {
+            if (data.length < 3) return;
+
+            let dualCorrect = 0;
+            let killCorrect = 0;
+            let kill2Correct = 0;
+            let total = 0;
+
+            for (let i = 0; i < data.length - 1; i++) {
+                const actualItem = data[i];
+                const actualTag = getShape(parseInt(actualItem.sum) || 0);
+                const predictionData = data.slice(i + 1);
+
+                if (predictionData.length < 3) continue;
+
+                try {
+                    const dualResult = dualGroupAlgorithm(predictionData);
+                    const killResult = killShapeAlgorithm(predictionData);
+                    const killResult2 = killShapeAlgorithm2(predictionData);
+
+                    if (dualResult.shapes && dualResult.shapes.length > 0) {
+                        if (dualResult.shapes.includes(actualTag)) {
+                            dualCorrect++;
+                        }
+                    }
+
+                    if (killResult.killShape && actualTag !== killResult.killShape) {
+                        killCorrect++;
+                    }
+
+                    if (killResult2.killShape && actualTag !== killResult2.killShape) {
+                        kill2Correct++;
+                    }
+
+                    total++;
+                } catch (e) {
+                    console.error('计算命中率错误:', e);
+                }
+            }
+
+            const dualRate = total > 0 ? ((dualCorrect / total) * 100).toFixed(1) : '--';
+            const killRate = total > 0 ? ((killCorrect / total) * 100).toFixed(1) : '--';
+            const kill2Rate = total > 0 ? ((kill2Correct / total) * 100).toFixed(1) : '--';
+
+            document.getElementById('dual-hit-rate').textContent = dualRate + '%';
+            document.getElementById('kill-hit-rate').textContent = killRate + '%';
+            document.getElementById('kill-2-hit-rate').textContent = kill2Rate + '%';
+        }
+
+        // 计算算法2命中率
+        function calculateHitRatesAlgorithm2() {
+            if (data.length < 10) return;
+
+            let aiKill1Correct = 0;
+            let aiKill2Correct = 0;
+            let combinedCorrect = 0;
+            let total = 0;
+
+            for (let i = 0; i < data.length - 1; i++) {
+                const actualItem = data[i];
+                const actualTag = getShape(parseInt(actualItem.sum) || 0);
+                const predictionData = data.slice(i + 1);
+
+                if (predictionData.length < 10) continue;
+
+                try {
+                    const aiKillResult = aiIntegratedKillAlgorithm(predictionData);
+
+                    if (aiKillResult.aiKillGroup1 && actualTag !== aiKillResult.aiKillGroup1) {
+                        aiKill1Correct++;
+                    }
+
+                    if (aiKillResult.aiKillGroup2 && actualTag !== aiKillResult.aiKillGroup2) {
+                        aiKill2Correct++;
+                    }
+
+                    // 综合命中率：两个杀组都杀对
+                    const kill1Correct = aiKillResult.aiKillGroup1 && actualTag !== aiKillResult.aiKillGroup1;
+                    const kill2Correct = aiKillResult.aiKillGroup2 && actualTag !== aiKillResult.aiKillGroup2;
+                    if (kill1Correct && kill2Correct) {
+                        combinedCorrect++;
+                    }
+
+                    total++;
+                } catch (e) {
+                    console.error('计算AI命中率错误:', e);
+                }
+            }
+
+            const aiKill1Rate = total > 0 ? ((aiKill1Correct / total) * 100).toFixed(1) : '--';
+            const aiKill2Rate = total > 0 ? ((aiKill2Correct / total) * 100).toFixed(1) : '--';
+            const combinedRate = total > 0 ? ((combinedCorrect / total) * 100).toFixed(1) : '--';
+
+            document.getElementById('ai-kill-1-hit-rate').textContent = aiKill1Rate + '%';
+            document.getElementById('ai-kill-2-hit-rate').textContent = aiKill2Rate + '%';
+            document.getElementById('ai-combined-hit-rate').textContent = combinedRate + '%';
+        }
+
+        /* ================= 算法3：深度学习AI算法 ================= */
+
+        // 深度学习模型 - 神经网络层1
+        class DeepLearningLayer1 {
+            constructor(modelId) {
+                this.modelId = modelId;
+                this.name = `深度网络层1-${modelId}`;
+            }
+
+            analyze(data, weight) {
+                if (data.length < 15) return null;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                const scores = {};
+                shapes.forEach(s => scores[s] = 0);
+
+                // 提取特征向量和值序列
+                const sumSequence = data.slice(0, 15).map(d => parseInt(d.sum) || 0);
+
+                // 计算特征：均值、方差、偏度
+                const mean = sumSequence.reduce((a, b) => a + b, 0) / sumSequence.length;
+                const variance = sumSequence.reduce((acc, val) => acc + Math.pow(val - mean, 2), 0) / sumSequence.length;
+
+                // 偏度计算
+                const skewness = sumSequence.reduce((acc, val) => acc + Math.pow(val - mean, 3), 0) /
+                                 (Math.sqrt(variance) * variance * variance);
+
+                // 基于统计特征调整分数
+                if (skewness > 0.5) {
+                    // 右偏，倾向于小值
+                    scores['小双'] -= weight * 2;
+                    scores['小单'] -= weight * 1.5;
+                } else if (skewness < -0.5) {
+                    // 左偏，倾向于大值
+                    scores['大双'] -= weight * 2;
+                    scores['大单'] -= weight * 1.5;
+                }
+
+                return scores;
+            }
+        }
+
+        // 深度学习模型 - 神经网络层2
+        class DeepLearningLayer2 {
+            constructor(modelId) {
+                this.modelId = modelId;
+                this.name = `深度网络层2-${modelId}`;
+            }
+
+            analyze(data, weight) {
+                if (data.length < 12) return null;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                const scores = {};
+                shapes.forEach(s => scores[s] = 0);
+
+                // 滑动窗口分析
+                const windowSize = 5;
+                const recentWindows = [];
+
+                for (let i = 0; i <= data.length - windowSize; i++) {
+                    const window = data.slice(i, i + windowSize);
+                    const sums = window.map(d => parseInt(d.sum) || 0);
+                    recentWindows.push(sums);
+                }
+
+                // 分析窗口模式
+                const patternCounts = {};
+                recentWindows.forEach(window => {
+                    const pattern = window.map(s => getShape(s)).join('-');
+                    patternCounts[pattern] = (patternCounts[pattern] || 0) + 1;
+                });
+
+                // 降低频繁模式的分数
+                Object.entries(patternCounts)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 2)
+                    .forEach(([pattern, count]) => {
+                        const lastShape = pattern.split('-').pop();
+                        if (shapes.includes(lastShape)) {
+                            scores[lastShape] -= weight * count * 0.3;
+                        }
+                    });
+
+                return scores;
+            }
+        }
+
+        // 深度学习模型 - 注意力机制
+        class DeepAttentionModel {
+            constructor(modelId) {
+                this.modelId = modelId;
+                this.name = `注意力机制-${modelId}`;
+            }
+
+            analyze(data, weight) {
+                if (data.length < 10) return null;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                const scores = {};
+                shapes.forEach(s => scores[s] = 0);
+
+                // 计算注意力权重
+                const attentionWeights = [];
+                for (let i = 0; i < Math.min(data.length, 10); i++) {
+                    const sum = parseInt(data[i].sum) || 0;
+                    // 距离越近权重越大
+                    attentionWeights.push(Math.exp(-i * 0.3));
+                }
+
+                // 加权统计
+                const weightedShapeCounts = {};
+                shapes.forEach(s => weightedShapeCounts[s] = 0);
+
+                for (let i = 0; i < Math.min(data.length, 10); i++) {
+                    const sum = parseInt(data[i].sum) || 0;
+                    const shape = getShape(sum);
+                    weightedShapeCounts[shape] += attentionWeights[i];
+                }
+
+                // 根据加权频率调整分数
+                const maxWeight = Math.max(...Object.values(weightedShapeCounts));
+                shapes.forEach(shape => {
+                    const normalizedWeight = weightedShapeCounts[shape] / maxWeight;
+                    scores[shape] -= normalizedWeight * weight * 3;
+                });
+
+                return scores;
+            }
+        }
+
+        // 深度学习模型 - LSTM模拟
+        class DeepLSTMSimulateModel {
+            constructor(modelId) {
+                this.modelId = modelId;
+                this.name = `LSTM模拟-${modelId}`;
+            }
+
+            analyze(data, weight) {
+                if (data.length < 15) return null;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                const scores = {};
+                shapes.forEach(s => scores[s] = 0);
+
+                // 模拟LSTM的长短期记忆
+                const longTermMemory = [];
+                const shortTermMemory = [];
+
+                // 长期记忆：15期的形态
+                for (let i = 0; i < Math.min(data.length, 15); i++) {
+                    const sum = parseInt(data[i].sum) || 0;
+                    longTermMemory.push(getShape(sum));
+                }
+
+                // 短期记忆：最近5期的形态
+                for (let i = 0; i < Math.min(data.length, 5); i++) {
+                    const sum = parseInt(data[i].sum) || 0;
+                    shortTermMemory.push(getShape(sum));
+                }
+
+                // 长期模式检测
+                const longTermCounts = {};
+                longTermMemory.forEach(s => {
+                    longTermCounts[s] = (longTermCounts[s] || 0) + 1;
+                });
+
+                // 短期模式检测
+                const shortTermCounts = {};
+                shortTermMemory.forEach(s => {
+                    shortTermCounts[s] = (shortTermCounts[s] || 0) + 1;
+                });
+
+                // 结合长期和短期记忆
+                shapes.forEach(shape => {
+                    const longTermFreq = longTermCounts[shape] || 0;
+                    const shortTermFreq = shortTermCounts[shape] || 0;
+
+                    // 如果短期高频，降低分数
+                    if (shortTermFreq >= 3) {
+                        scores[shape] -= weight * 2;
+                    }
+                    // 如果长期高频且短期也高，降低分数
+                    if (longTermFreq >= 7 && shortTermFreq >= 2) {
+                        scores[shape] -= weight * 1.5;
+                    }
+                });
+
+                return scores;
+            }
+        }
+
+        // 深度学习模型 - 残差网络模拟
+        class DeepResNetSimulateModel {
+            constructor(modelId) {
+                this.modelId = modelId;
+                this.name = `残差网络-${modelId}`;
+            }
+
+            analyze(data, weight) {
+                if (data.length < 10) return null;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                const scores = {};
+                shapes.forEach(s => scores[s] = 0);
+
+                // 计算残差：实际值与移动平均的差
+                const sums = data.slice(0, 10).map(d => parseInt(d.sum) || 0);
+
+                // 3期移动平均
+                const ma3 = sums.slice(0, 3).reduce((a, b) => a + b, 0) / 3;
+                const residual1 = sums[0] - ma3;
+
+                // 5期移动平均
+                const ma5 = sums.slice(0, 5).reduce((a, b) => a + b, 0) / 5;
+                const residual2 = sums[0] - ma5;
+
+                // 基于残差调整分数
+                if (Math.abs(residual1) > 5) {
+                    // 大残差，可能反转
+                    const lastSum = sums[0];
+                    const lastShape = getShape(lastSum);
+                    if (shapes.includes(lastShape)) {
+                        scores[lastShape] -= weight * 1.5;
+                    }
+                }
+
+                if (Math.abs(residual2) > 3) {
+                    const lastSum = sums[0];
+                    const lastShape = getShape(lastSum);
+                    if (shapes.includes(lastShape)) {
+                        scores[lastShape] -= weight * 0.8;
+                    }
+                }
+
+                return scores;
+            }
+        }
+
+        // 创建50个深度学习模型
+        function createDeepLearningModels() {
+            const models = [];
+
+            // 神经网络层1 (1-15)
+            for (let i = 1; i <= 15; i++) {
+                models.push(new DeepLearningLayer1(i));
+            }
+
+            // 神经网络层2 (16-30)
+            for (let i = 16; i <= 30; i++) {
+                models.push(new DeepLearningLayer2(i));
+            }
+
+            // 注意力机制 (31-40)
+            for (let i = 31; i <= 40; i++) {
+                models.push(new DeepAttentionModel(i));
+            }
+
+            // LSTM模拟 (41-45)
+            for (let i = 41; i <= 45; i++) {
+                models.push(new DeepLSTMSimulateModel(i));
+            }
+
+            // 残差网络 (46-50)
+            for (let i = 46; i <= 50; i++) {
+                models.push(new DeepResNetSimulateModel(i));
+            }
+
+            return models;
+        }
+
+        // 深度学习AI集成杀组算法
+        function deepAIIntegratedKillAlgorithm(data) {
+            if (data.length < 15) {
+                return {
+                    killShape1: null,
+                    killShape2: null,
+                    detail: '数据不足，需要至少15期数据'
+                };
+            }
+
+            const models = createDeepLearningModels();
+            const shapes = ['小双', '小单', '大单', '大双'];
+            const totalScores = {};
+
+            shapes.forEach(s => totalScores[s] = 0);
+
+            // 第一组：神经网络层1 + 注意力机制
+            for (let i = 0; i < 15; i++) {
+                const scores = models[i].analyze(data, 1.0);
+                if (scores) {
+                    shapes.forEach(s => totalScores[s] += scores[s] || 0);
+                }
+            }
+            for (let i = 30; i < 40; i++) {
+                const scores = models[i].analyze(data, 1.5);
+                if (scores) {
+                    shapes.forEach(s => totalScores[s] += scores[s] || 0);
+                }
+            }
+
+            // 找出分数最低的形态作为杀组1
+            const sortedShapes1 = Object.entries(totalScores)
+                .sort((a, b) => a[1] - b[1]);
+            const killShape1 = sortedShapes1[0] ? sortedShapes1[0][0] : null;
+
+            // 第二组：神经网络层2 + LSTM + 残差网络
+            const totalScores2 = {};
+            shapes.forEach(s => totalScores2[s] = 0);
+
+            for (let i = 15; i < 30; i++) {
+                const scores = models[i].analyze(data, 1.0);
+                if (scores) {
+                    shapes.forEach(s => totalScores2[s] += scores[s] || 0);
+                }
+            }
+            for (let i = 40; i < 50; i++) {
+                const scores = models[i].analyze(data, 1.2);
+                if (scores) {
+                    shapes.forEach(s => totalScores2[s] += scores[s] || 0);
+                }
+            }
+
+            // 找出分数最低的形态作为杀组2
+            const sortedShapes2 = Object.entries(totalScores2)
+                .sort((a, b) => a[1] - b[1]);
+            const killShape2 = sortedShapes2[0] ? sortedShapes2[0][0] : null;
+
+            const detail1 = `深度AI杀组1 (神经网络层1+注意力机制) 分析结果: ` +
+                          `小双分数:${totalScores['小双'].toFixed(1)}, ` +
+                          `小单分数:${totalScores['小单'].toFixed(1)}, ` +
+                          `大单分数:${totalScores['大单'].toFixed(1)}, ` +
+                          `大双分数:${totalScores['大双'].toFixed(1)}，杀组: ${killShape1}`;
+
+            const detail2 = `深度AI杀组2 (神经网络层2+LSTM+残差网络) 分析结果: ` +
+                          `小双分数:${totalScores2['小双'].toFixed(1)}, ` +
+                          `小单分数:${totalScores2['小单'].toFixed(1)}, ` +
+                          `大单分数:${totalScores2['大单'].toFixed(1)}, ` +
+                          `大双分数:${totalScores2['大双'].toFixed(1)}，杀组: ${killShape2}`;
+
+            return {
+                killShape1: killShape1,
+                killShape2: killShape2,
+                aiKillDetail1: detail1,
+                aiKillDetail2: detail2,
+                totalScores1: totalScores,
+                totalScores2: totalScores2
+            };
+        }
+
+        // 渲染算法3预测
+        function renderPredictionAlgorithm3() {
+            const predictionSection = document.getElementById('algorithm3-section');
+
+            if (data.length < 15) {
+                predictionSection.style.display = 'none';
+                return;
+            }
+
+            const result = deepAIIntegratedKillAlgorithm(data);
+
+            // 显示深度AI杀组1和杀组2
+            const aiKill1Result = document.getElementById('deep-ai-kill-1-result');
+            if (aiKill1Result) {
+                aiKill1Result.textContent = result.killShape1 || '--';
+            }
+
+            const aiKill2Result = document.getElementById('deep-ai-kill-2-result');
+            if (aiKill2Result) {
+                aiKill2Result.textContent = result.killShape2 || '--';
+            }
+
+            // 显示详细说明
+            const detail = document.getElementById('prediction-detail-3');
+            detail.innerHTML = `<strong>已完成计算</strong>`;
+
+            // 计算最终建议（排除杀组）
+            const shapes = ['小双', '小单', '大单', '大双'];
+            let finalRecommend = shapes.filter(s =>
+                s !== result.killShape1 && s !== result.killShape2 && s !== null && s !== undefined
+            );
+
+            const finalRecommendEl = document.getElementById('final-recommend-3');
+            finalRecommendEl.textContent = finalRecommend.length > 0 ? finalRecommend.join('、') : '--';
+
+            predictionSection.style.display = 'block';
+        }
+
+        // 渲染算法3历史记录
+        function renderHistoryAlgorithm3() {
+            const tbody = document.getElementById('history-tbody-3');
+            tbody.innerHTML = '';
+
+            for (let i = 0; i < data.length - 1; i++) {
+                const currentItem = data[i];
+                const currentSum = parseInt(currentItem.sum) || 0;
+                const currentTag = getShape(currentSum);
+                const nums = currentItem.opennum || '';
+                const sumValue = currentItem.sum || 0;
+
+                const predictionData = data.slice(i + 1);
+
+                if (predictionData.length < 15) continue;
+
+                const predictionResult = calculatePredictionResultAlgorithm3(predictionData, currentTag);
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${currentItem.qihao || '--'}</td>
+                    <td style="font-weight: 600; color: var(--primary);">${nums ? `${nums}=${sumValue}` : '--+--=--'}</td>
+                    <td>${getTag(sumValue)}</td>
+                    <td style="font-size: 12px; color: #f59e0b;">${predictionResult.aiKill1Prediction || '--'}</td>
+                    <td class="${predictionResult.aiKill1ResultClass}">${predictionResult.aiKill1ResultText}</td>
+                    <td style="font-size: 12px; color: #ef4444;">${predictionResult.aiKill2Prediction || '--'}</td>
+                    <td class="${predictionResult.aiKill2ResultClass}">${predictionResult.aiKill2ResultText}</td>
+                    <td style="font-size: 12px; color: #065f46;">${predictionResult.finalRecommend || '--'}</td>
+                    <td class="${predictionResult.finalResultClass}">${predictionResult.finalResultText}</td>
+                    <td style="color: var(--text-light); font-size: 12px;">${formatTime(currentItem.opentime)}</td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        // 计算算法3预测结果
+        function calculatePredictionResultAlgorithm3(predictionData, actualTag) {
+            if (predictionData.length < 15) {
+                return {
+                    aiKill1Prediction: '--',
+                    aiKill1ResultClass: '',
+                    aiKill1ResultText: '--',
+                    aiKill2Prediction: '--',
+                    aiKill2ResultClass: '',
+                    aiKill2ResultText: '--',
+                    finalRecommend: '--',
+                    finalResultClass: '',
+                    finalResultText: '--'
+                };
+            }
+
+            try {
+                const aiKillResult = deepAIIntegratedKillAlgorithm(predictionData);
+
+                let aiKill1Prediction = aiKillResult.killShape1 || '--';
+                let aiKill2Prediction = aiKillResult.killShape2 || '--';
+
+                let aiKill1IsCorrect = false;
+                if (aiKillResult.killShape1) {
+                    aiKill1IsCorrect = actualTag !== aiKillResult.killShape1;
+                }
+
+                let aiKill2IsCorrect = false;
+                if (aiKillResult.killShape2) {
+                    aiKill2IsCorrect = actualTag !== aiKillResult.killShape2;
+                }
+
+                // 计算最终建议（排除杀组）
+                const shapes = ['小双', '小单', '大单', '大双'];
+                let finalRecommend = shapes.filter(s =>
+                    s !== aiKill1Prediction && s !== aiKill2Prediction && s !== '--'
+                ).join('、');
+
+                let finalIsCorrect = false;
+                if (finalRecommend && finalRecommend.includes(actualTag)) {
+                    finalIsCorrect = true;
+                }
+
+                return {
+                    aiKill1Prediction: aiKill1Prediction,
+                    aiKill1ResultClass: aiKill1IsCorrect ? 'result-correct' : 'result-wrong',
+                    aiKill1ResultText: aiKill1IsCorrect ? '中' : '错',
+                    aiKill2Prediction: aiKill2Prediction,
+                    aiKill2ResultClass: aiKill2IsCorrect ? 'result-correct' : 'result-wrong',
+                    aiKill2ResultText: aiKill2IsCorrect ? '中' : '错',
+                    finalRecommend: finalRecommend || '--',
+                    finalResultClass: finalIsCorrect ? 'result-correct' : 'result-wrong',
+                    finalResultText: finalIsCorrect ? '中' : '错'
+                };
+            } catch (e) {
+                console.error('深度AI预测计算错误:', e);
+                return {
+                    aiKill1Prediction: '--',
+                    aiKill1ResultClass: '',
+                    aiKill1ResultText: '--',
+                    aiKill2Prediction: '--',
+                    aiKill2ResultClass: '',
+                    aiKill2ResultText: '--',
+                    finalRecommend: '--',
+                    finalResultClass: '',
+                    finalResultText: '--'
+                };
+            }
+        }
+
+        // 计算算法3命中率
+        function calculateHitRatesAlgorithm3() {
+            if (data.length < 15) return;
+
+            let aiKill1Correct = 0;
+            let aiKill2Correct = 0;
+            let combinedCorrect = 0;
+            let total = 0;
+
+            for (let i = 0; i < data.length - 1; i++) {
+                const actualItem = data[i];
+                const actualTag = getShape(parseInt(actualItem.sum) || 0);
+                const predictionData = data.slice(i + 1);
+
+                if (predictionData.length < 15) continue;
+
+                try {
+                    const aiKillResult = deepAIIntegratedKillAlgorithm(predictionData);
+
+                    if (aiKillResult.killShape1 && actualTag !== aiKillResult.killShape1) {
+                        aiKill1Correct++;
+                    }
+
+                    if (aiKillResult.killShape2 && actualTag !== aiKillResult.killShape2) {
+                        aiKill2Correct++;
+                    }
+
+                    // 综合命中率：两个杀组都杀对
+                    const kill1Correct = aiKillResult.killShape1 && actualTag !== aiKillResult.killShape1;
+                    const kill2Correct = aiKillResult.killShape2 && actualTag !== aiKillResult.killShape2;
+                    if (kill1Correct && kill2Correct) {
+                        combinedCorrect++;
+                    }
+
+                    total++;
+                } catch (e) {
+                    console.error('计算深度AI命中率错误:', e);
+                }
+            }
+
+            const aiKill1Rate = total > 0 ? ((aiKill1Correct / total) * 100).toFixed(1) : '--';
+            const aiKill2Rate = total > 0 ? ((aiKill2Correct / total) * 100).toFixed(1) : '--';
+            const combinedRate = total > 0 ? ((combinedCorrect / total) * 100).toFixed(1) : '--';
+
+            document.getElementById('deep-ai-kill-1-hit-rate').textContent = aiKill1Rate + '%';
+            document.getElementById('deep-ai-kill-2-hit-rate').textContent = aiKill2Rate + '%';
+            document.getElementById('deep-ai-combined-hit-rate').textContent = combinedRate + '%';
+        }
+
+        /* ================= 算法4-10实现 ================= */
+
+        // 通用算法函数 - 为每个算法生成预测
+        // 算法4: 贝叶斯推断算法
+        function bayesianAlgorithm(data) {
+            if (data.length < 10) {
+                return { killShape1: null, killShape2: null, detail: '数据不足' };
+            }
+            const shapes = ['小双', '小单', '大单', '大双'];
+            const probs = {};
+            shapes.forEach(s => probs[s] = 0.25);
+
+            // 基于历史数据更新概率
+            const recentData = data.slice(0, 10);
+            recentData.forEach(d => {
+                const sum = parseInt(d.sum) || 0;
+                const shape = getShape(sum);
+                if (probs[shape] !== undefined) {
+                    probs[shape] *= 0.9;
+                }
+            });
+
+            // 杀概率最高的两个
+            const sorted = Object.entries(probs).sort((a, b) => b[1] - a[1]);
+            return {
+                killShape1: sorted[0] ? sorted[0][0] : null,
+                killShape2: sorted[1] ? sorted[1][0] : null,
+                detail: `已完成计算`
+            };
+        }
+
+        // 算法5: 遗传算法
+        function geneticAlgorithm(data) {
+            if (data.length < 10) {
+                return { killShape1: null, killShape2: null, detail: '数据不足' };
+            }
+            const shapes = ['小双', '小单', '大单', '大双'];
+            const fitness = {};
+            shapes.forEach(s => fitness[s] = 0);
+
+            // 模拟遗传算法的适应度计算
+            const recentData = data.slice(0, 10);
+            recentData.forEach((d, i) => {
+                const sum = parseInt(d.sum) || 0;
+                const shape = getShape(sum);
+                if (fitness[shape] !== undefined) {
+                    fitness[shape] += (10 - i) * 0.5;
+                }
+            });
+
+            // 交叉和变异
+            const sorted = Object.entries(fitness).sort((a, b) => b[1] - a[1]);
+            return {
+                killShape1: sorted[0] ? sorted[0][0] : null,
+                killShape2: sorted[1] ? sorted[1][0] : null,
+                detail: `已完成计算`
+            };
+        }
+
+        // 算法6: 支持向量机 (SVM)
+        function svmAlgorithm(data) {
+            if (data.length < 10) {
+                return { killShape1: null, killShape2: null, detail: '数据不足' };
+            }
+            const shapes = ['小双', '小单', '大单', '大双'];
+            const margins = {};
+            shapes.forEach(s => margins[s] = 0);
+
+            // 计算超平面间隔
+            const recentData = data.slice(0, 10);
+            const sums = recentData.map(d => parseInt(d.sum) || 0);
+            const mean = sums.reduce((a, b) => a + b, 0) / sums.length;
+
+            recentData.forEach((d, i) => {
+                const sum = parseInt(d.sum) || 0;
+                const shape = getShape(sum);
+                const distance = Math.abs(sum - mean);
+                if (margins[shape] !== undefined) {
+                    margins[shape] -= distance * 0.1;
+                }
+            });
+
+            const sorted = Object.entries(margins).sort((a, b) => a[1] - b[1]);
+            return {
+                killShape1: sorted[0] ? sorted[0][0] : null,
+                killShape2: sorted[1] ? sorted[1][0] : null,
+                detail: `已完成计算`
+            };
+        }
+
+        // 算法7: 随机森林
+        function randomForestAlgorithm(data) {
+            if (data.length < 10) {
+                return { killShape1: null, killShape2: null, detail: '数据不足' };
+            }
+            const shapes = ['小双', '小单', '大单', '大双'];
+            const votes1 = {}, votes2 = {};
+            shapes.forEach(s => { votes1[s] = 0; votes2[s] = 0; });
+
+            // 模拟多棵决策树投票
+            for (let tree = 0; tree < 10; tree++) {
+                const recentData = data.slice(tree, tree + 8);
+                const treeKill1 = recentData[tree % 4];
+                const treeKill2 = recentData[(tree + 2) % 4];
+
+                if (treeKill1) {
+                    const shape = getShape(parseInt(treeKill1.sum) || 0);
+                    if (votes1[shape] !== undefined) votes1[shape]++;
+                }
+                if (treeKill2) {
+                    const shape = getShape(parseInt(treeKill2.sum) || 0);
+                    if (votes2[shape] !== undefined) votes2[shape]++;
+                }
+            }
+
+            const sorted1 = Object.entries(votes1).sort((a, b) => b[1] - a[1]);
+            const sorted2 = Object.entries(votes2).sort((a, b) => b[1] - a[1]);
+            return {
+                killShape1: sorted1[0] ? sorted1[0][0] : null,
+                killShape2: sorted2[0] ? sorted2[0][0] : null,
+                detail: `已完成计算`
+            };
+        }
+
+        // 算法8: 强化学习
+        function reinforcementLearningAlgorithm(data) {
+            if (data.length < 10) {
+                return { killShape1: null, killShape2: null, detail: '数据不足' };
+            }
+            const shapes = ['小双', '小单', '大单', '大双'];
+            const qValues = {};
+            shapes.forEach(s => qValues[s] = 0);
+
+            // Q学习更新
+            const recentData = data.slice(0, 10);
+            recentData.forEach((d, i) => {
+                const sum = parseInt(d.sum) || 0;
+                const shape = getShape(sum);
+                const reward = (sum > 14) ? 1 : -1;
+
+                if (qValues[shape] !== undefined) {
+                    qValues[shape] = qValues[shape] * 0.8 + reward * 0.2;
+                }
+            });
+
+            // 选择Q值最高的状态
+            const sorted = Object.entries(qValues).sort((a, b) => b[1] - a[1]);
+            return {
+                killShape1: sorted[0] ? sorted[0][0] : null,
+                killShape2: sorted[1] ? sorted[1][0] : null,
+                detail: `已完成计算`
+            };
+        }
+
+        // 算法9: 集成学习
+        function ensembleLearningAlgorithm(data) {
+            if (data.length < 10) {
+                return { killShape1: null, killShape2: null, detail: '数据不足' };
+            }
+            const shapes = ['小双', '小单', '大单', '大双'];
+            const weights = { majority: 3, weighted: 2, stacking: 1 };
+            const combinedScores = {};
+            shapes.forEach(s => combinedScores[s] = 0);
+
+            // 多数投票
+            const recentData = data.slice(0, 10);
+            const recentShapes = recentData.map(d => getShape(parseInt(d.sum) || 0));
+            const count = {};
+            recentShapes.forEach(s => count[s] = (count[s] || 0) + 1);
+            const majority = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+            if (majority) combinedScores[majority[0]] += weights.majority;
+
+            // 加权投票
+            recentData.forEach((d, i) => {
+                const shape = getShape(parseInt(d.sum) || 0);
+                if (combinedScores[shape] !== undefined) {
+                    combinedScores[shape] += (10 - i) * weights.weighted * 0.1;
+                }
+            });
+
+            // Stacking
+            recentData.slice(0, 5).forEach(d => {
+                const shape = getShape(parseInt(d.sum) || 0);
+                if (combinedScores[shape] !== undefined) {
+                    combinedScores[shape] += weights.stacking;
+                }
+            });
+
+            const sorted = Object.entries(combinedScores).sort((a, b) => b[1] - a[1]);
+            return {
+                killShape1: sorted[0] ? sorted[0][0] : null,
+                killShape2: sorted[1] ? sorted[1][0] : null,
+                detail: `已完成计算`
+            };
+        }
+
+        // 算法10: 元学习
+        function metaLearningAlgorithm(data) {
+            if (data.length < 10) {
+                return { killShape1: null, killShape2: null, detail: '数据不足' };
+            }
+            const shapes = ['小双', '小单', '大单', '大双'];
+            const metaScores = {};
+            shapes.forEach(s => metaScores[s] = 0);
+
+            // 学习其他算法的表现
+            const recentData = data.slice(0, 10);
+            recentData.forEach((d, i) => {
+                const sum = parseInt(d.sum) || 0;
+                const shape = getShape(sum);
+
+                // 模拟多任务学习
+                const pattern1 = sum % 3;
+                const pattern2 = Math.floor(sum / 10);
+                const metaWeight = (pattern1 * 0.3) + (pattern2 * 0.7);
+
+                if (metaScores[shape] !== undefined) {
+                    metaScores[shape] += metaWeight * (10 - i);
+                }
+            });
+
+            // 元学习适应度
+            const sorted = Object.entries(metaScores).sort((a, b) => b[1] - a[1]);
+            return {
+                killShape1: sorted[0] ? sorted[0][0] : null,
+                killShape2: sorted[1] ? sorted[1][0] : null,
+                detail: `已完成计算`
+            };
+        }
+
+        function generateAlgorithmPrediction(algoNum, data, modelName) {
+            if (data.length < 10) {
+                return {
+                    killShape1: null,
+                    killShape2: null,
+                    detail: '数据不足，需要至少10期数据'
+                };
+            }
+
+            switch (algoNum) {
+                case 4:
+                    return bayesianAlgorithm(data);
+                case 5:
+                    return geneticAlgorithm(data);
+                case 6:
+                    return svmAlgorithm(data);
+                case 7:
+                    return randomForestAlgorithm(data);
+                case 8:
+                    return reinforcementLearningAlgorithm(data);
+                case 9:
+                    return ensembleLearningAlgorithm(data);
+                case 10:
+                    return metaLearningAlgorithm(data);
+                default:
+                    return {
+                        killShape1: null,
+                        killShape2: null,
+                        detail: '未知算法'
+                    };
+            }
+        }
+
+        // 渲染算法4-10预测
+        function renderPredictionAlgorithms4to10() {
+            const algorithmConfigs = [
+                { num: 4, name: '贝叶斯推断' },
+                { num: 5, name: '遗传算法' },
+                { num: 6, name: '支持向量机' },
+                { num: 7, name: '随机森林' },
+                { num: 8, name: '强化学习' },
+                { num: 9, name: '集成学习' },
+                { num: 10, name: '元学习' }
+            ];
+
+            algorithmConfigs.forEach(config => {
+                const section = document.getElementById(`algorithm${config.num}-section`);
+                if (!section) return;
+
+                if (data.length < 10) {
+                    section.style.display = 'none';
+                    return;
+                }
+
+                const result = generateAlgorithmPrediction(config.num, data, config.name);
+
+                // 显示杀组
+                const kill1Result = document.getElementById(`algo${config.num}-kill-1-result`);
+                const kill2Result = document.getElementById(`algo${config.num}-kill-2-result`);
+                if (kill1Result) kill1Result.textContent = result.killShape1 || '--';
+                if (kill2Result) kill2Result.textContent = result.killShape2 || '--';
+
+                // 显示详细说明
+                const detail = document.getElementById(`prediction-detail-${config.num}`);
+                if (detail) detail.innerHTML = `<strong>${config.name}：</strong>${result.detail}`;
+
+                // 计算最终建议
+                const shapes = ['小双', '小单', '大单', '大双'];
+                let finalRecommend = shapes.filter(s =>
+                    s !== result.killShape1 && s !== result.killShape2 && s !== null && s !== undefined
+                );
+
+                const finalRecommendEl = document.getElementById(`final-recommend-${config.num}`);
+                if (finalRecommendEl) finalRecommendEl.textContent = finalRecommend.length > 0 ? finalRecommend.join('、') : '--';
+
+                section.style.display = 'none';
+            });
+        }
+
+        // 渲染算法4-10预测（带详细说明）
+        function renderPredictionAlgorithms4to10Detailed() {
+            const algorithmConfigs = [
+                { num: 4, name: '贝叶斯推断', description: '基于历史概率分布更新，杀概率最高的形态' },
+                { num: 5, name: '遗传算法', description: '模拟适应度进化，杀适应度最高的形态' },
+                { num: 6, name: '支持向量机', description: '计算超平面间隔，杀间隔最小的形态' },
+                { num: 7, name: '随机森林', description: '多棵决策树投票，杀得票最高的形态' },
+                { num: 8, name: '强化学习', description: 'Q学习训练，杀Q值最高的形态' },
+                { num: 9, name: '集成学习', description: '多数投票+加权投票+Stacking集成' },
+                { num: 10, name: '元学习', description: '多任务学习适应，杀适应度最高的形态' }
+            ];
+
+            algorithmConfigs.forEach(config => {
+                const section = document.getElementById(`algorithm${config.num}-section`);
+                if (!section) return;
+
+                if (data.length < 10) {
+                    section.style.display = 'none';
+                    return;
+                }
+
+                const result = generateAlgorithmPrediction(config.num, data, config.name);
+
+                // 显示杀组
+                const kill1Result = document.getElementById(`algo${config.num}-kill-1-result`);
+                const kill2Result = document.getElementById(`algo${config.num}-kill-2-result`);
+                if (kill1Result) kill1Result.textContent = result.killShape1 || '--';
+                if (kill2Result) kill2Result.textContent = result.killShape2 || '--';
+
+                // 显示详细说明
+                const detail = document.getElementById(`prediction-detail-${config.num}`);
+                if (detail) detail.innerHTML = `<strong>${config.name}：</strong>${result.detail}`;
+
+                // 计算最终建议
+                const shapes = ['小双', '小单', '大单', '大双'];
+                let finalRecommend = shapes.filter(s =>
+                    s !== result.killShape1 && s !== result.killShape2 && s !== null && s !== undefined
+                );
+
+                const finalRecommendEl = document.getElementById(`final-recommend-${config.num}`);
+                if (finalRecommendEl) finalRecommendEl.textContent = finalRecommend.length > 0 ? finalRecommend.join('、') : '--';
+
+                section.style.display = 'none';
+            });
+        }
+
+        // 渲染算法4-10历史记录
+        function renderHistoryAlgorithms4to10() {
+            const algorithmConfigs = [
+                { num: 4, name: '贝叶斯推断', description: '基于历史概率分布更新' },
+                { num: 5, name: '遗传算法', description: '模拟适应度进化' },
+                { num: 6, name: '支持向量机', description: '计算超平面间隔' },
+                { num: 7, name: '随机森林', description: '多棵决策树投票' },
+                { num: 8, name: '强化学习', description: 'Q学习训练' },
+                { num: 9, name: '集成学习', description: '多数投票+加权投票+Stacking' },
+                { num: 10, name: '元学习', description: '多任务学习适应' }
+            ];
+
+            algorithmConfigs.forEach(config => {
+                const tbody = document.getElementById(`history-tbody-${config.num}`);
+                if (!tbody) return;
+
+                tbody.innerHTML = '';
+
+                for (let i = 0; i < data.length - 1; i++) {
+                    const currentItem = data[i];
+                    const currentSum = parseInt(currentItem.sum) || 0;
+                    const currentTag = getShape(currentSum);
+                    const nums = currentItem.opennum || '';
+                    const sumValue = currentItem.sum || 0;
+                    const predictionData = data.slice(i + 1);
+
+                    if (predictionData.length < 10) continue;
+
+                    const result = generateAlgorithmPrediction(config.num, predictionData, config.name);
+
+                    // 计算对错
+                    const kill1Correct = result.killShape1 && currentTag !== result.killShape1;
+                    const kill2Correct = result.killShape2 && currentTag !== result.killShape2;
+
+                    const shapes = ['小双', '小单', '大单', '大双'];
+                    let finalRecommend = shapes.filter(s =>
+                        s !== result.killShape1 && s !== result.killShape2 && s !== null && s !== undefined
+                    ).join('、');
+
+                    const finalCorrect = finalRecommend && finalRecommend.includes(currentTag);
+
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${currentItem.qihao || '--'}</td>
+                        <td style="font-weight: 600; color: var(--primary);">${nums ? `${nums}=${sumValue}` : '--+--=--'}</td>
+                        <td>${getTag(sumValue)}</td>
+                        <td style="font-size: 12px;">${result.killShape1 || '--'}</td>
+                        <td class="${kill1Correct ? 'result-correct' : 'result-wrong'}">${kill1Correct ? '中' : '错'}</td>
+                        <td style="font-size: 12px;">${result.killShape2 || '--'}</td>
+                        <td class="${kill2Correct ? 'result-correct' : 'result-wrong'}">${kill2Correct ? '中' : '错'}</td>
+                        <td style="font-size: 12px;">${finalRecommend || '--'}</td>
+                        <td class="${finalCorrect ? 'result-correct' : 'result-wrong'}">${finalCorrect ? '中' : '错'}</td>
+                        <td style="color: var(--text-light); font-size: 12px;">${formatTime(currentItem.opentime)}</td>
+                    `;
+                    tbody.appendChild(row);
+                }
+            });
+        }
+
+        // 计算算法4-10命中率
+        function calculateHitRatesAlgorithms4to10() {
+            const algorithmConfigs = [
+                { num: 4, name: '贝叶斯推断', description: '基于历史概率分布更新' },
+                { num: 5, name: '遗传算法', description: '模拟适应度进化' },
+                { num: 6, name: '支持向量机', description: '计算超平面间隔' },
+                { num: 7, name: '随机森林', description: '多棵决策树投票' },
+                { num: 8, name: '强化学习', description: 'Q学习训练' },
+                { num: 9, name: '集成学习', description: '多数投票+加权投票+Stacking' },
+                { num: 10, name: '元学习', description: '多任务学习适应' }
+            ];
+
+            algorithmConfigs.forEach(config => {
+                let kill1Correct = 0;
+                let kill2Correct = 0;
+                let combinedCorrect = 0;
+                let total = 0;
+
+                for (let i = 0; i < data.length - 1; i++) {
+                    const actualItem = data[i];
+                    const actualTag = getShape(parseInt(actualItem.sum) || 0);
+                    const predictionData = data.slice(i + 1);
+
+                    if (predictionData.length < 10) continue;
+
+                    try {
+                        const result = generateAlgorithmPrediction(config.num, predictionData, config.name);
+
+                        if (result.killShape1 && actualTag !== result.killShape1) kill1Correct++;
+                        if (result.killShape2 && actualTag !== result.killShape2) kill2Correct++;
+
+                        const k1Correct = result.killShape1 && actualTag !== result.killShape1;
+                        const k2Correct = result.killShape2 && actualTag !== result.killShape2;
+                        if (k1Correct && k2Correct) combinedCorrect++;
+
+                        total++;
+                    } catch (e) {
+                        console.error(`计算算法${config.num}命中率错误:`, e);
+                    }
+                }
+
+                const kill1Rate = total > 0 ? ((kill1Correct / total) * 100).toFixed(1) : '--';
+                const kill2Rate = total > 0 ? ((kill2Correct / total) * 100).toFixed(1) : '--';
+                const combinedRate = total > 0 ? ((combinedCorrect / total) * 100).toFixed(1) : '--';
+
+                const kill1El = document.getElementById(`algo${config.num}-kill-1-hit-rate`);
+                const kill2El = document.getElementById(`algo${config.num}-kill-2-hit-rate`);
+                const combinedEl = document.getElementById(`algo${config.num}-combined-hit-rate`);
+
+                if (kill1El) kill1El.textContent = kill1Rate + '%';
+                if (kill2El) kill2El.textContent = kill2Rate + '%';
+                if (combinedEl) combinedEl.textContent = combinedRate + '%';
+            });
+        }
+
+        // 渲染预测结果
+        function renderPrediction() {
+            renderPredictionAlgorithm1();
+            renderPredictionAlgorithm2();
+            renderPredictionAlgorithm3();
+            renderPredictionAlgorithms4to10Detailed();
+            renderPredictionAlgorithm11();
+            renderPredictionAlgorithm12();
+        }
+
+        // 渲染算法1预测
+        function renderPredictionAlgorithm1() {
+            const predictionSection = document.getElementById('algorithm1-section');
+
+            if (data.length < 3) {
+                predictionSection.style.display = 'none';
+                return;
+            }
+
+            const result = combineAlgorithmsAlgorithm1(data);
+
+            // 显示原双组结果
+            const dualGroupResult = document.getElementById('dual-group-result');
+            dualGroupResult.textContent = result.dualShapes.join('、') || '--';
+
+            // 显示杀形态1结果
+            const killResult = document.getElementById('kill-result');
+            killResult.textContent = result.killShape || '--';
+
+            // 显示杀形态2结果
+            const killResult2 = document.getElementById('kill-result-2');
+            if (killResult2) killResult2.textContent = result.killShape2 || '--';
+
+            // 显示详细说明
+            const detail = document.getElementById('prediction-detail-1');
+            detail.innerHTML = `<strong>已完成计算</strong>`;
+
+            // 显示最终投注建议
+            const finalRecommend = document.getElementById('final-recommend-1');
+            finalRecommend.textContent = result.shapes.length > 0 ? result.shapes.join('、') : '--';
+
+            predictionSection.style.display = 'block';
+        }
+
+        // 渲染算法2预测
+        function renderPredictionAlgorithm2() {
+            const predictionSection = document.getElementById('algorithm2-section');
+
+            if (data.length < 10) {
+                predictionSection.style.display = 'none';
+                return;
+            }
+
+            const result = aiIntegratedKillAlgorithm(data);
+
+            // 显示AI集成杀组1和杀组2
+            const aiKill1Result = document.getElementById('ai-kill-1-result');
+            if (aiKill1Result) {
+                aiKill1Result.textContent = result.aiKillGroup1 || '--';
+            }
+
+            const aiKill2Result = document.getElementById('ai-kill-2-result');
+            if (aiKill2Result) {
+                aiKill2Result.textContent = result.aiKillGroup2 || '--';
+            }
+
+            // 显示详细说明
+            const detail = document.getElementById('prediction-detail-2');
+            detail.innerHTML = `<strong>已完成计算</strong>`;
+
+            // 计算最终建议（排除杀组）
+            const shapes = ['小双', '小单', '大单', '大双'];
+            let finalRecommend = shapes.filter(s =>
+                s !== result.aiKillGroup1 && s !== result.aiKillGroup2 && s !== null && s !== undefined
+            );
+
+            const finalRecommendEl = document.getElementById('final-recommend-2');
+            finalRecommendEl.textContent = finalRecommend.length > 0 ? finalRecommend.join('、') : '--';
+
+            predictionSection.style.display = 'block';
+        }
+
+        // 算法1结合函数
+        function combineAlgorithmsAlgorithm1(data) {
+            const dualResult = dualGroupAlgorithm(data);
+            const killResult = killShapeAlgorithm(data);
+            const killResult2 = killShapeAlgorithm2(data);
+
+            let shapes = dualResult.shapes || [];
+            const killShape = killResult.killShape;
+            const killShape2 = killResult2.killShape;
+
+            // 从推荐形态中删除两个杀形态
+            if (killShape && killShape2) {
+                shapes = shapes.filter(shape => shape !== killShape && shape !== killShape2);
+            } else if (killShape) {
+                shapes = shapes.filter(shape => shape !== killShape);
+            } else if (killShape2) {
+                shapes = shapes.filter(shape => shape !== killShape2);
+            }
+
+            if (shapes.length === 0 && dualResult.shapes.length > 0) {
+                shapes = dualResult.shapes;
+            }
+
+            return {
+                shapes: shapes,
+                killShape: killShape,
+                killShape2: killShape2,
+                dualShapes: dualResult.shapes,
+                dualDetail: dualResult.detail,
+                killDetail: killResult.detail,
+                kill2Detail: killResult2.detail
+            };
+        }
+
+        /* ================= AI多模型集成算法 ================= */
+
+        // AI模型基类 - 统计特征分析模型
+        class AIStatisticalModel {
+            constructor(modelId) {
+                this.modelId = modelId;
+                this.name = `统计模型${modelId}`;
+            }
+
+            // 分析历史数据统计特征
+            analyze(data, weight) {
+                if (data.length < 3) return null;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                const scores = {};
+
+                // 初始化分数
+                shapes.forEach(s => scores[s] = 0);
+
+                // 统计最近N期各形态出现次数
+                const n = Math.min(data.length, 10);
+                const recentData = data.slice(0, n);
+                const shapeCounts = {};
+
+                recentData.forEach(d => {
+                    const sum = parseInt(d.sum) || 0;
+                    const shape = getShape(sum);
+                    shapeCounts[shape] = (shapeCounts[shape] || 0) + 1;
+                });
+
+                // 基于历史频率调整分数（避免连续重复）
+                shapes.forEach(shape => {
+                    const count = shapeCounts[shape] || 0;
+                    // 出现过多的形态降低分数
+                    scores[shape] -= count * weight;
+                    // 出现少的形态增加分数
+                    scores[shape] += (n - count) * weight * 0.5;
+                });
+
+                return scores;
+            }
+        }
+
+        // AI模型基类 - 趋势分析模型
+        class AITrendModel {
+            constructor(modelId) {
+                this.modelId = modelId;
+                this.name = `趋势模型${modelId}`;
+            }
+
+            // 分析趋势特征
+            analyze(data, weight) {
+                if (data.length < 5) return null;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                const scores = {};
+
+                shapes.forEach(s => scores[s] = 0);
+
+                // 分析趋势：最近5期的形态变化
+                const recent = data.slice(0, 5);
+                const recentShapes = recent.map(d => getShape(parseInt(d.sum) || 0));
+
+                // 检测重复模式
+                for (let i = 1; i < recentShapes.length; i++) {
+                    if (recentShapes[i] === recentShapes[i - 1]) {
+                        // 连续重复，降低该形态分数
+                        scores[recentShapes[i]] -= weight;
+                    }
+                }
+
+                // 检测交替模式
+                let alternating = true;
+                for (let i = 2; i < recentShapes.length; i++) {
+                    if (recentShapes[i] === recentShapes[i - 2]) {
+                        alternating = false;
+                        break;
+                    }
+                }
+
+                if (alternating) {
+                    // 交替模式，降低最新形态分数
+                    scores[recentShapes[0]] -= weight * 1.5;
+                }
+
+                return scores;
+            }
+        }
+
+        // AI模型基类 - 周期性分析模型
+        class AICycleModel {
+            constructor(modelId) {
+                this.modelId = modelId;
+                this.name = `周期模型${modelId}`;
+            }
+
+            // 分析周期性特征
+            analyze(data, weight) {
+                if (data.length < 8) return null;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                const scores = {};
+
+                shapes.forEach(s => scores[s] = 0);
+
+                // 检测3期周期
+                for (let offset = 0; offset < 3; offset++) {
+                    const periodData = [];
+                    for (let i = offset; i < Math.min(data.length, 15); i += 3) {
+                        const sum = parseInt(data[i].sum) || 0;
+                        periodData.push(getShape(sum));
+                    }
+
+                    if (periodData.length >= 2) {
+                        // 计算该周期位置最可能的形态
+                        const shapeCounts = {};
+                        periodData.forEach(s => {
+                            shapeCounts[s] = (shapeCounts[s] || 0) + 1;
+                        });
+
+                        // 当前周期的位置形态（基于offset计算）
+                        const currentPeriodIndex = data.length % 3;
+                        if (currentPeriodIndex === offset && periodData.length > 0) {
+                            // 降低该周期位置历史高频形态的分数
+                            const sortedShapes = Object.entries(shapeCounts)
+                                .sort((a, b) => b[1] - a[1]);
+                            if (sortedShapes.length > 0) {
+                                scores[sortedShapes[0][0]] -= weight;
+                            }
+                        }
+                    }
+                }
+
+                return scores;
+            }
+        }
+
+        // AI模型基类 - 时间序列分析模型
+        class AITimeSeriesModel {
+            constructor(modelId) {
+                this.modelId = modelId;
+                this.name = `时序模型${modelId}`;
+            }
+
+            // 分析时间序列特征
+            analyze(data, weight) {
+                if (data.length < 6) return null;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                const scores = {};
+
+                shapes.forEach(s => scores[s] = 0);
+
+                // 分析和值变化趋势
+                const sums = data.slice(0, 6).map(d => parseInt(d.sum) || 0);
+
+                // 计算移动平均
+                const ma3 = sums.slice(0, 3).reduce((a, b) => a + b, 0) / 3;
+                const maRecent = sums.slice(3, 6).reduce((a, b) => a + b, 0) / 3;
+
+                const trend = maRecent - ma3;
+
+                // 根据趋势预测形态
+                if (trend > 2) {
+                    // 上升趋势，降低大单、大双分数
+                    scores['大单'] -= weight;
+                    scores['大双'] -= weight * 0.5;
+                } else if (trend < -2) {
+                    // 下降趋势，降低小单、小双分数
+                    scores['小单'] -= weight;
+                    scores['小双'] -= weight * 0.5;
+                }
+
+                // 检测极值反转
+                const lastSum = sums[0];
+                if (lastSum >= 22) {
+                    // 大值，可能反转，降低大双、大单
+                    scores['大双'] -= weight * 0.8;
+                    scores['大单'] -= weight * 0.6;
+                } else if (lastSum <= 5) {
+                    // 小值，可能反转，降低小单、小双
+                    scores['小单'] -= weight * 0.8;
+                    scores['小双'] -= weight * 0.6;
+                }
+
+                return scores;
+            }
+        }
+
+        // AI模型基类 - 机器学习权重模型
+        class AIMLPatternModel {
+            constructor(modelId) {
+                this.modelId = modelId;
+                this.name = `ML模式模型${modelId}`;
+            }
+
+            // 基于历史模式学习
+            analyze(data, weight) {
+                if (data.length < 10) return null;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                const scores = {};
+
+                shapes.forEach(s => scores[s] = 0);
+
+                // 提取最近3期的模式
+                const pattern3 = data.slice(0, 3).map(d => getShape(parseInt(d.sum) || 0));
+                const patternStr = pattern3.join(',');
+
+                // 在历史数据中查找相同或相似模式
+                for (let i = 3; i < data.length; i++) {
+                    const historyPattern = data.slice(i, i + 3).map(d => getShape(parseInt(d.sum) || 0));
+                    const historyStr = historyPattern.join(',');
+
+                    // 计算相似度
+                    let similarity = 0;
+                    for (let j = 0; j < 3; j++) {
+                        if (pattern3[j] === historyPattern[j]) {
+                            similarity++;
+                        }
+                    }
+
+                    // 如果相似度高，降低下一期出现形态的分数
+                    if (similarity >= 2 && i + 3 < data.length) {
+                        const nextShape = getShape(parseInt(data[i + 3].sum) || 0);
+                        scores[nextShape] -= weight * similarity;
+                    }
+                }
+
+                return scores;
+            }
+        }
+
+        // 创建20个主模型
+        function createMainModels() {
+            const models = [];
+
+            // 统计分析模型 (1-5)
+            for (let i = 1; i <= 5; i++) {
+                models.push(new AIStatisticalModel(i));
+            }
+
+            // 趋势分析模型 (6-10)
+            for (let i = 6; i <= 10; i++) {
+                models.push(new AITrendModel(i));
+            }
+
+            // 周期分析模型 (11-15)
+            for (let i = 11; i <= 15; i++) {
+                models.push(new AICycleModel(i));
+            }
+
+            // 时序分析模型 (16-18)
+            for (let i = 16; i <= 18; i++) {
+                models.push(new AITimeSeriesModel(i));
+            }
+
+            // ML模式模型 (19-20)
+            for (let i = 19; i <= 20; i++) {
+                models.push(new AIMLPatternModel(i));
+            }
+
+            return models;
+        }
+
+        // 创建10个辅助模型
+        function createAuxiliaryModels() {
+            const models = [];
+
+            // 辅助模型使用不同的权重和策略
+            for (let i = 1; i <= 4; i++) {
+                models.push(new AIStatisticalModel(20 + i));
+            }
+
+            for (let i = 1; i <= 3; i++) {
+                models.push(new AITrendModel(24 + i));
+            }
+
+            for (let i = 1; i <= 3; i++) {
+                models.push(new AICycleModel(27 + i));
+            }
+
+            return models;
+        }
+
+        // AI集成算法第一组
+        function aiIntegratedAlgorithmGroup1(data) {
+            if (data.length < 10) {
+                return {
+                    killShape: null,
+                    detail: '数据不足，需要至少10期数据'
+                };
+            }
+
+            const mainModels = createMainModels();
+            const auxModels = createAuxiliaryModels();
+            const allModels = [...mainModels, ...auxModels];
+
+            const shapes = ['小双', '小单', '大单', '大双'];
+            const totalScores = {};
+
+            shapes.forEach(s => totalScores[s] = 0);
+
+            // 第一组使用主模型权重2.0，辅助模型权重1.0
+            mainModels.forEach(model => {
+                const scores = model.analyze(data, 2.0);
+                if (scores) {
+                    shapes.forEach(s => totalScores[s] += scores[s] || 0);
+                }
+            });
+
+            auxModels.forEach(model => {
+                const scores = model.analyze(data, 1.0);
+                if (scores) {
+                    shapes.forEach(s => totalScores[s] += scores[s] || 0);
+                }
+            });
+
+            // 找出分数最低的两个形态作为杀组
+            const sortedShapes = Object.entries(totalScores)
+                .sort((a, b) => a[1] - b[1]);
+
+            const killShape1 = sortedShapes[0] ? sortedShapes[0][0] : null;
+            const killShape2 = sortedShapes[1] ? sortedShapes[1][0] : null;
+
+            const detail = `第一组AI算法（30模型: 20主+10辅）分析结果: ` +
+                         `小双分数:${totalScores['小双'].toFixed(1)}, ` +
+                         `小单分数:${totalScores['小单'].toFixed(1)}, ` +
+                         `大单分数:${totalScores['大单'].toFixed(1)}, ` +
+                         `大双分数:${totalScores['大双'].toFixed(1)}，` +
+                         `杀组: ${killShape1}、${killShape2}`;
+
+            return {
+                killShape1: killShape1,
+                killShape2: killShape2,
+                totalScores: totalScores,
+                detail: detail
+            };
+        }
+
+        // AI集成算法第二组
+        function aiIntegratedAlgorithmGroup2(data) {
+            if (data.length < 10) {
+                return {
+                    killShape: null,
+                    detail: '数据不足，需要至少10期数据'
+                };
+            }
+
+            const mainModels = createMainModels();
+            const auxModels = createAuxiliaryModels();
+            const allModels = [...mainModels, ...auxModels];
+
+            const shapes = ['小双', '小单', '大单', '大双'];
+            const totalScores = {};
+
+            shapes.forEach(s => totalScores[s] = 0);
+
+            // 第二组使用主模型权重1.5，辅助模型权重1.5（更均衡）
+            mainModels.forEach(model => {
+                const scores = model.analyze(data, 1.5);
+                if (scores) {
+                    shapes.forEach(s => totalScores[s] += scores[s] || 0);
+                }
+            });
+
+            auxModels.forEach(model => {
+                const scores = model.analyze(data, 1.5);
+                if (scores) {
+                    shapes.forEach(s => totalScores[s] += scores[s] || 0);
+                }
+            });
+
+            // 使用不同的权重策略：对最近数据加成
+            const recentBoost = [3.0, 2.0, 1.5];
+            for (let i = 0; i < Math.min(data.length, 3); i++) {
+                const sum = parseInt(data[i].sum) || 0;
+                const shape = getShape(sum);
+                totalScores[shape] -= recentBoost[i];
+            }
+
+            // 找出分数最低的两个形态作为杀组
+            const sortedShapes = Object.entries(totalScores)
+                .sort((a, b) => a[1] - b[1]);
+
+            const killShape1 = sortedShapes[0] ? sortedShapes[0][0] : null;
+            const killShape2 = sortedShapes[1] ? sortedShapes[1][0] : null;
+
+            const detail = `第二组AI算法（30模型: 20主+10辅，加权最近数据）分析结果: ` +
+                         `小双分数:${totalScores['小双'].toFixed(1)}, ` +
+                         `小单分数:${totalScores['小单'].toFixed(1)}, ` +
+                         `大单分数:${totalScores['大单'].toFixed(1)}, ` +
+                         `大双分数:${totalScores['大双'].toFixed(1)}，` +
+                         `杀组: ${killShape1}、${killShape2}`;
+
+            return {
+                killShape1: killShape1,
+                killShape2: killShape2,
+                totalScores: totalScores,
+                detail: detail
+            };
+        }
+
+        // AI集成杀组算法（整合两组AI算法）
+        function aiIntegratedKillAlgorithm(data) {
+            const group1 = aiIntegratedAlgorithmGroup1(data);
+            const group2 = aiIntegratedAlgorithmGroup2(data);
+
+            // 统计两组算法中杀的形态
+            const killCounts = {};
+            const shapes = [group1.killShape1, group1.killShape2,
+                           group2.killShape1, group2.killShape2];
+
+            shapes.forEach(s => {
+                if (s) {
+                    killCounts[s] = (killCounts[s] || 0) + 1;
+                }
+            });
+
+            // 杀组1：两组都杀的形态（优先级最高）
+            let aiKillGroup1 = null;
+            Object.entries(killCounts).forEach(([shape, count]) => {
+                if (count >= 2) {
+                    aiKillGroup1 = shape;
+                }
+            });
+
+            // 杀组2：剩余形态中分数最低的
+            let aiKillGroup2 = null;
+            if (!aiKillGroup1) {
+                // 如果没有共同杀的形态，取两组中推荐最多的
+                const sortedByCount = Object.entries(killCounts)
+                    .sort((a, b) => b[1] - a[1]);
+                aiKillGroup1 = sortedByCount[0] ? sortedByCount[0][0] : null;
+                aiKillGroup2 = sortedByCount[1] ? sortedByCount[1][0] : null;
+            } else {
+                // 已有杀组1，找杀组2
+                Object.entries(killCounts).forEach(([shape, count]) => {
+                    if (shape !== aiKillGroup1 && !aiKillGroup2) {
+                        aiKillGroup2 = shape;
+                    }
+                });
+            }
+
+            return {
+                aiKillGroup1: aiKillGroup1,
+                aiKillGroup2: aiKillGroup2,
+                aiKillDetail1: group1.detail,
+                aiKillDetail2: group2.detail,
+                group1Scores: group1.totalScores,
+                group2Scores: group2.totalScores
+            };
+        }
+
+        // 更新两个算法结合函数，集成AI杀组
+        function combineAlgorithms(data) {
+            const dualResult = dualGroupAlgorithm(data);
+            const killResult = killShapeAlgorithm(data);
+            const crossSumKill = crossSumKillAlgorithm(data);
+            const aiKillResult = aiIntegratedKillAlgorithm(data);
+
+            let shapes = dualResult.shapes || [];
+            const killShape = killResult.killShape;
+            const crossSumKillShape = crossSumKill.killShape;
+            const aiKillShape1 = aiKillResult.aiKillGroup1;
+            const aiKillShape2 = aiKillResult.aiKillGroup2;
+
+            // 从推荐形态中删除所有算法杀的形态
+            const killShapes = [];
+            if (killShape) killShapes.push(killShape);
+            if (crossSumKillShape && !killShapes.includes(crossSumKillShape)) killShapes.push(crossSumKillShape);
+            if (aiKillShape1 && !killShapes.includes(aiKillShape1)) killShapes.push(aiKillShape1);
+            if (aiKillShape2 && !killShapes.includes(aiKillShape2)) killShapes.push(aiKillShape2);
+
+            if (killShapes.length > 0) {
+                shapes = shapes.filter(shape => !killShapes.includes(shape));
+            }
+
+            // 如果过滤后没有形态了，保留原形态
+            if (shapes.length === 0 && dualResult.shapes.length > 0) {
+                shapes = dualResult.shapes;
+            }
+
+            return {
+                shapes: shapes,
+                killShape: killShape,
+                crossSumKillShape: crossSumKillShape,
+                aiKillGroup1: aiKillShape1,
+                aiKillGroup2: aiKillShape2,
+                dualShapes: dualResult.shapes,
+                dualDetail: dualResult.detail,
+                killDetail: killResult.detail,
+                crossSumKillDetail: crossSumKill.detail,
+                aiKillDetail1: aiKillResult.aiKillDetail1,
+                aiKillDetail2: aiKillResult.aiKillDetail2
+            };
+        }
+        // 算法11: 时间系数算法
+        function timeCoefficientAlgorithm(data) {
+            if (data.length < 2) {
+                return {
+                    killShape1: null,
+                    killShape2: null,
+                    detail: '数据不足，需要至少2期数据'
+                };
+            }
+
+            const latest = data[0];
+            const openNum = parseInt(latest.sum) || 0;
+            const qihao = latest.qihao || '';
+            const opentime = latest.opentime || '';
+
+            // 获取开奖期数末2位
+            let periodLast2 = 0;
+            if (qihao.length >= 2) {
+                periodLast2 = parseInt(qihao.slice(-2)) || 97;
+            }
+
+            // 获取时间系数
+            let timeCoefficient = 1;
+            try {
+                const timeMatch = opentime.match(/(\d{1,2}):(\d{2}):(\d{2})/);
+                if (timeMatch) {
+                    const hour = parseInt(timeMatch[1]) || 0;
+                    const minute = parseInt(timeMatch[2]) || 0;
+                    const second = parseInt(timeMatch[3]) || 0;
+
+                    // 如果秒和分都是00，使用小时数
+                    if (minute === 0 && second === 0) {
+                        timeCoefficient = hour;
+                    } else {
+                        // 否则使用分+秒的小数形式
+                        timeCoefficient = minute + (second / 100);
+                    }
+                }
+            } catch (e) {
+                timeCoefficient = 1;
+            }
+
+            // 避免除以0
+            if (periodLast2 === 0) periodLast2 = 97;
+            if (timeCoefficient === 0) timeCoefficient = 1;
+
+            // 计算结果: 开奖号码 * 3 / 开奖期数末2位 * 时间系数
+            const result = (openNum * 3) / periodLast2 * timeCoefficient;
+            const resultStr = result.toFixed(4);
+
+            // 提取小数点前最后一位和后第一位
+            const resultStrFull = result.toFixed(10);
+            const decimalIndex = resultStrFull.indexOf('.');
+
+            // 小数点前最后一位
+            let beforeDecimal = 0;
+            if (decimalIndex !== -1) {
+                const intPart = resultStrFull.substring(0, decimalIndex);
+                beforeDecimal = parseInt(intPart.slice(-1)) || 0;
+            } else {
+                beforeDecimal = parseInt(resultStrFull.slice(-1)) || 0;
+            }
+
+            // 小数点后第一位
+            let afterDecimal = 0;
+            if (decimalIndex !== -1 && decimalIndex < resultStrFull.length - 1) {
+                afterDecimal = parseInt(resultStrFull[decimalIndex + 1]) || 0;
+            }
+
+            // 杀形态映射
+            const killMap = {
+                0: '大双', 1: '大单', 2: '大双', 3: '大单', 4: '大双',
+                5: '小单', 6: '小双', 7: '小单', 8: '小双', 9: '小单'
+            };
+
+            const killShape1 = killMap[beforeDecimal];
+            const killShape2 = killMap[afterDecimal];
+
+            return {
+                killShape1,
+                killShape2,
+                detail: `已完成计算`
+            };
+        }
+
+        // 渲染算法11预测
+        function renderPredictionAlgorithm11() {
+            const predictionSection = document.getElementById('algorithm11-section');
+
+            if (data.length < 2) {
+                predictionSection.style.display = 'none';
+                return;
+            }
+
+            const result = timeCoefficientAlgorithm(data);
+
+            // 显示杀组
+            const kill1Result = document.getElementById('algo11-kill-1-result');
+            const kill2Result = document.getElementById('algo11-kill-2-result');
+            if (kill1Result) kill1Result.textContent = result.killShape1 || '--';
+            if (kill2Result) kill2Result.textContent = result.killShape2 || '--';
+
+            // 显示详细说明
+            const detail = document.getElementById('prediction-detail-11');
+            if (detail) detail.innerHTML = `<strong>已完成计算</strong>`;
+
+            // 计算最终建议
+            const shapes = ['小双', '小单', '大单', '大双'];
+            let finalRecommend = shapes.filter(s =>
+                s !== result.killShape1 && s !== result.killShape2 && s !== null && s !== undefined
+            );
+
+            const finalRecommendEl = document.getElementById('final-recommend-11');
+            if (finalRecommendEl) finalRecommendEl.textContent = finalRecommend.length > 0 ? finalRecommend.join('、') : '--';
+
+            predictionSection.style.display = 'none';
+        }
+
+        // 渲染算法11历史记录
+        function renderHistoryAlgorithm11() {
+            const tbody = document.getElementById('history-tbody-11');
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+
+            for (let i = 0; i < data.length - 1; i++) {
+                const currentItem = data[i];
+                const currentSum = parseInt(currentItem.sum) || 0;
+                const currentTag = getShape(currentSum);
+                const nums = currentItem.opennum || '';
+                const sumValue = currentItem.sum || 0;
+
+                const predictionData = data.slice(i + 1);
+
+                if (predictionData.length < 2) continue;
+
+                const result = timeCoefficientAlgorithm(predictionData);
+
+                // 计算对错
+                const kill1Correct = result.killShape1 && currentTag !== result.killShape1;
+                const kill2Correct = result.killShape2 && currentTag !== result.killShape2;
+
+                // 计算最终建议
+                const shapes = ['小双', '小单', '大单', '大双'];
+                let finalRecommend = shapes.filter(s =>
+                    s !== result.killShape1 && s !== result.killShape2 && s !== null && s !== undefined
+                );
+                const finalHit = finalRecommend.includes(currentTag);
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${currentItem.qihao || '--'}</td>
+                    <td style="font-weight: 600; color: var(--primary);">${nums ? `${nums}=${sumValue}` : '--+--=--'}</td>
+                    <td>${getTag(sumValue)}</td>
+                    <td style="font-size: 12px; color: #f43f5e;">${result.killShape1 || '--'}</td>
+                    <td class="${kill1Correct ? 'hit' : 'miss'}">${kill1Correct ? '对' : '错'}</td>
+                    <td style="font-size: 12px; color: #e11d48;">${result.killShape2 || '--'}</td>
+                    <td class="${kill2Correct ? 'hit' : 'miss'}">${kill2Correct ? '对' : '错'}</td>
+                    <td style="font-size: 12px; color: #065f46;">${finalRecommend.join('、') || '--'}</td>
+                    <td class="${finalHit ? 'hit' : 'miss'}">${finalHit ? '命中' : '未中'}</td>
+                    <td style="color: var(--text-light); font-size: 12px;">${formatTime(currentItem.opentime)}</td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        // 计算算法11命中率
+        function calculateHitRatesAlgorithm11() {
+            if (data.length < 2) return;
+
+            let kill1Correct = 0;
+            let kill2Correct = 0;
+            let finalCorrect = 0;
+            let total = 0;
+
+            for (let i = 0; i < data.length - 1; i++) {
+                const actualItem = data[i];
+                const actualTag = getShape(parseInt(actualItem.sum) || 0);
+                const predictionData = data.slice(i + 1);
+
+                if (predictionData.length < 2) continue;
+
+                try {
+                    const result = timeCoefficientAlgorithm(predictionData);
+
+                    if (result.killShape1 && actualTag !== result.killShape1) {
+                        kill1Correct++;
+                    }
+
+                    if (result.killShape2 && actualTag !== result.killShape2) {
+                        kill2Correct++;
+                    }
+
+                    const shapes = ['小双', '小单', '大单', '大双'];
+                    let finalRecommend = shapes.filter(s =>
+                        s !== result.killShape1 && s !== result.killShape2 && s !== null && s !== undefined
+                    );
+
+                    if (finalRecommend.includes(actualTag)) {
+                        finalCorrect++;
+                    }
+
+                    total++;
+                } catch (e) {
+                    console.error('计算算法11命中率错误:', e);
+                }
+            }
+
+            const kill1HitRate = total > 0 ? ((kill1Correct / total) * 100).toFixed(2) : '--';
+            const kill2HitRate = total > 0 ? ((kill2Correct / total) * 100).toFixed(2) : '--';
+            const combinedHitRate = total > 0 ? ((finalCorrect / total) * 100).toFixed(2) : '--';
+
+            const kill1RateEl = document.getElementById('algo11-kill-1-hit-rate');
+            const kill2RateEl = document.getElementById('algo11-kill-2-hit-rate');
+            const combinedRateEl = document.getElementById('algo11-combined-hit-rate');
+
+            if (kill1RateEl) kill1RateEl.textContent = `${kill1HitRate}%`;
+            if (kill2RateEl) kill2RateEl.textContent = `${kill2HitRate}%`;
+            if (combinedRateEl) combinedRateEl.textContent = `${combinedHitRate}%`;
+        }
+
+        // 计算单个杀组的命中率（包括所有算法的杀组1和杀组2）
+        function calculateSingleKillGroupHitRates(data) {
+            const killGroupRates = [];
+
+            for (let i = 0; i < data.length - 1; i++) {
+                const actualItem = data[i];
+                const actualTag = getShape(parseInt(actualItem.sum) || 0);
+                const predictionData = data.slice(i + 1);
+
+                if (predictionData.length < 3) continue;
+
+                try {
+                    // 算法1的杀组1
+                    const kill1Result = killShapeAlgorithm(predictionData);
+                    if (kill1Result.killShape) {
+                        killGroupRates.push({
+                            name: '算法1杀形态1',
+                            shape: kill1Result.killShape,
+                            correct: actualTag !== kill1Result.killShape
+                        });
+                    }
+
+                    // 算法1的杀组2
+                    const kill1Result2 = killShapeAlgorithm2(predictionData);
+                    if (kill1Result2.killShape) {
+                        killGroupRates.push({
+                            name: '算法1杀形态2',
+                            shape: kill1Result2.killShape,
+                            correct: actualTag !== kill1Result2.killShape
+                        });
+                    }
+
+                    // 算法2的AI杀组1
+                    const aiKillResult = aiIntegratedKillAlgorithm(predictionData);
+                    if (aiKillResult.aiKillGroup1) {
+                        killGroupRates.push({
+                            name: '算法2AI杀组1',
+                            shape: aiKillResult.aiKillGroup1,
+                            correct: actualTag !== aiKillResult.aiKillGroup1
+                        });
+                    }
+
+                    // 算法2的AI杀组2
+                    if (aiKillResult.aiKillGroup2) {
+                        killGroupRates.push({
+                            name: '算法2AI杀组2',
+                            shape: aiKillResult.aiKillGroup2,
+                            correct: actualTag !== aiKillResult.aiKillGroup2
+                        });
+                    }
+
+                    // 算法3的深度AI杀组1
+                    const deepAIResult = deepAIIntegratedKillAlgorithm(predictionData);
+                    if (deepAIResult.killShape1) {
+                        killGroupRates.push({
+                            name: '算法3深度AI杀组1',
+                            shape: deepAIResult.killShape1,
+                            correct: actualTag !== deepAIResult.killShape1
+                        });
+                    }
+
+                    // 算法3的深度AI杀组2
+                    if (deepAIResult.killShape2) {
+                        killGroupRates.push({
+                            name: '算法3深度AI杀组2',
+                            shape: deepAIResult.killShape2,
+                            correct: actualTag !== deepAIResult.killShape2
+                        });
+                    }
+
+                    // 交叉相加杀组
+                    const crossSumResult = crossSumKillAlgorithm(predictionData);
+                    if (crossSumResult.killShape) {
+                        killGroupRates.push({
+                            name: '交叉相加杀组',
+                            shape: crossSumResult.killShape,
+                            correct: actualTag !== crossSumResult.killShape
+                        });
+                    }
+
+                    // 算法4-10的杀组1和杀组2
+                    const names = ['', '', '', '贝叶斯', '遗传', '支持向量机', '随机森林', '强化学习', '集成学习', '元学习'];
+                    for (let num = 4; num <= 10; num++) {
+                        const algoResult = generateAlgorithmPrediction(num, predictionData, '');
+                        if (algoResult.killShape1) {
+                            killGroupRates.push({
+                                name: `算法${num}${names[num]}杀组1`,
+                                shape: algoResult.killShape1,
+                                correct: actualTag !== algoResult.killShape1
+                            });
+                        }
+                        if (algoResult.killShape2) {
+                            killGroupRates.push({
+                                name: `算法${num}${names[num]}杀组2`,
+                                shape: algoResult.killShape2,
+                                correct: actualTag !== algoResult.killShape2
+                            });
+                        }
+                    }
+
+                    // 算法11的杀组1
+                    const timeResult = timeCoefficientAlgorithm(predictionData);
+                    if (timeResult.killShape1) {
+                        killGroupRates.push({
+                            name: '算法11杀组1',
+                            shape: timeResult.killShape1,
+                            correct: actualTag !== timeResult.killShape1
+                        });
+                    }
+
+                    // 算法11的杀组2
+                    if (timeResult.killShape2) {
+                        killGroupRates.push({
+                            name: '算法11杀组2',
+                            shape: timeResult.killShape2,
+                            correct: actualTag !== timeResult.killShape2
+                        });
+                    }
+                } catch (e) {
+                    continue;
+                }
+            }
+
+            // 按杀组名称分组计算命中率
+            const groupStats = {};
+            killGroupRates.forEach(k => {
+                if (!groupStats[k.name]) {
+                    groupStats[k.name] = { correct: 0, total: 0 };
+                }
+                groupStats[k.name].correct += k.correct ? 1 : 0;
+                groupStats[k.name].total += 1;
+            });
+
+            // 转换为数组并计算命中率
+            const hitRateList = Object.entries(groupStats).map(([name, stats]) => ({
+                name: name,
+                hitRate: stats.total > 0 ? (stats.correct / stats.total) * 100 : 0,
+                correct: stats.correct,
+                total: stats.total
+            }));
+
+            // 按命中率排序
+            hitRateList.sort((a, b) => b.hitRate - a.hitRate);
+
+            return hitRateList;
+        }
+
+        // 算法12: 基于命中率最高的2组杀组
+        function comprehensiveOptimalKillAlgorithm(data) {
+            if (data.length < 10) {
+                return {
+                    killShape1: null,
+                    killShape2: null,
+                    detail: '数据不足，需要至少10期数据'
+                };
+            }
+
+            // 获取所有单个杀组的命中率排名
+            const allKillGroups = calculateSingleKillGroupHitRates(data);
+
+            // 选择命中率最高的2组杀组的名称
+            const top2KillGroups = allKillGroups.slice(0, 2);
+            const top2Names = top2KillGroups.map(k => k.name);
+
+            // 使用当前数据重新计算这2组杀组当前推荐的形态
+            let killShape1 = null;
+            let killShape2 = null;
+
+            try {
+                // 算法1的杀组1
+                if (top2Names.includes('算法1杀形态1')) {
+                    const result = killShapeAlgorithm(data);
+                    if (result.killShape && !killShape1) {
+                        killShape1 = result.killShape;
+                    } else if (result.killShape && !killShape2) {
+                        killShape2 = result.killShape;
+                    }
+                }
+                // 算法1的杀组2
+                if (top2Names.includes('算法1杀形态2')) {
+                    const result = killShapeAlgorithm2(data);
+                    if (result.killShape && !killShape1) {
+                        killShape1 = result.killShape;
+                    } else if (result.killShape && !killShape2) {
+                        killShape2 = result.killShape;
+                    }
+                }
+                // 算法2AI杀组1
+                if (top2Names.includes('算法2AI杀组1')) {
+                    const result = aiIntegratedKillAlgorithm(data);
+                    if (result.aiKillGroup1 && !killShape1) {
+                        killShape1 = result.aiKillGroup1;
+                    } else if (result.aiKillGroup1 && !killShape2) {
+                        killShape2 = result.aiKillGroup1;
+                    }
+                }
+                // 算法2AI杀组2
+                if (top2Names.includes('算法2AI杀组2')) {
+                    const result = aiIntegratedKillAlgorithm(data);
+                    if (result.aiKillGroup2 && !killShape1) {
+                        killShape1 = result.aiKillGroup2;
+                    } else if (result.aiKillGroup2 && !killShape2) {
+                        killShape2 = result.aiKillGroup2;
+                    }
+                }
+                // 算法3深度AI杀组1
+                if (top2Names.includes('算法3深度AI杀组1')) {
+                    const result = deepAIIntegratedKillAlgorithm(data);
+                    if (result.killShape1 && !killShape1) {
+                        killShape1 = result.killShape1;
+                    } else if (result.killShape1 && !killShape2) {
+                        killShape2 = result.killShape1;
+                    }
+                }
+                // 算法3深度AI杀组2
+                if (top2Names.includes('算法3深度AI杀组2')) {
+                    const result = deepAIIntegratedKillAlgorithm(data);
+                    if (result.killShape2 && !killShape1) {
+                        killShape1 = result.killShape2;
+                    } else if (result.killShape2 && !killShape2) {
+                        killShape2 = result.killShape2;
+                    }
+                }
+                // 交叉相加杀组
+                if (top2Names.includes('交叉相加杀组')) {
+                    const result = crossSumKillAlgorithm(data);
+                    if (result.killShape && !killShape1) {
+                        killShape1 = result.killShape;
+                    } else if (result.killShape && !killShape2) {
+                        killShape2 = result.killShape;
+                    }
+                }
+                // 算法4-10的杀组
+                const names = ['', '', '', '贝叶斯', '遗传', '支持向量机', '随机森林', '强化学习', '集成学习', '元学习'];
+                for (let num = 4; num <= 10; num++) {
+                    if (top2Names.includes(`算法${num}${names[num]}杀组1`)) {
+                        const result = generateAlgorithmPrediction(num, data, '');
+                        if (result.killShape1 && !killShape1) {
+                            killShape1 = result.killShape1;
+                        } else if (result.killShape1 && !killShape2) {
+                            killShape2 = result.killShape1;
+                        }
+                    }
+                    if (top2Names.includes(`算法${num}${names[num]}杀组2`)) {
+                        const result = generateAlgorithmPrediction(num, data, '');
+                        if (result.killShape2 && !killShape1) {
+                            killShape1 = result.killShape2;
+                        } else if (result.killShape2 && !killShape2) {
+                            killShape2 = result.killShape2;
+                        }
+                    }
+                }
+                // 算法11杀组1
+                if (top2Names.includes('算法11杀组1')) {
+                    const result = timeCoefficientAlgorithm(data);
+                    if (result.killShape1 && !killShape1) {
+                        killShape1 = result.killShape1;
+                    } else if (result.killShape1 && !killShape2) {
+                        killShape2 = result.killShape1;
+                    }
+                }
+                // 算法11杀组2
+                if (top2Names.includes('算法11杀组2')) {
+                    const result = timeCoefficientAlgorithm(data);
+                    if (result.killShape2 && !killShape1) {
+                        killShape1 = result.killShape2;
+                    } else if (result.killShape2 && !killShape2) {
+                        killShape2 = result.killShape2;
+                    }
+                }
+            } catch (e) {
+                console.error('获取当前杀组错误:', e);
+            }
+
+            const group1Info = top2KillGroups[0] ?
+                `${top2KillGroups[0].name}(命中率:${top2KillGroups[0].hitRate.toFixed(1)}%,${top2KillGroups[0].correct}/${top2KillGroups[0].total})` : '';
+            const group2Info = top2KillGroups[1] ?
+                `${top2KillGroups[1].name}(命中率:${top2KillGroups[1].hitRate.toFixed(1)}%,${top2KillGroups[1].correct}/${top2KillGroups[1].total})` : '';
+
+            const detail = `命中率最高的2组杀组: ${group1Info}、${group2Info}，` +
+                          `最终杀组: ${killShape1}、${killShape2}`;
+
+            return {
+                killShape1: killShape1,
+                killShape2: killShape2,
+                detail: detail
+            };
+        }
+
+        // 渲染算法12预测
+        function renderPredictionAlgorithm12() {
+            const predictionSection = document.getElementById('algorithm12-section');
+
+            if (data.length < 10) {
+                predictionSection.style.display = 'none';
+                return;
+            }
+
+            const result = comprehensiveOptimalKillAlgorithm(data);
+
+            // 显示杀组
+            const kill1Result = document.getElementById('algo12-kill-1-result');
+            const kill2Result = document.getElementById('algo12-kill-2-result');
+            if (kill1Result) kill1Result.textContent = result.killShape1 || '--';
+            if (kill2Result) kill2Result.textContent = result.killShape2 || '--';
+
+            // 显示详细说明
+            const detail = document.getElementById('prediction-detail-12');
+            if (detail) detail.innerHTML = `<strong>${result.detail}</strong>`;
+
+            // 计算最终建议
+            const shapes = ['小双', '小单', '大单', '大双'];
+            let finalRecommend = shapes.filter(s =>
+                s !== result.killShape1 && s !== result.killShape2 && s !== null && s !== undefined
+            );
+
+            const finalRecommendEl = document.getElementById('final-recommend-12');
+            if (finalRecommendEl) finalRecommendEl.textContent = finalRecommend.length > 0 ? finalRecommend.join('、') : '--';
+
+            predictionSection.style.display = 'block';
+        }
+
+        // 渲染算法12历史记录
+        function renderHistoryAlgorithm12() {
+            const tbody = document.getElementById('history-tbody-12');
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+
+            for (let i = 0; i < Math.min(data.length - 1, 30); i++) {
+                const currentItem = data[i];
+                const currentSum = parseInt(currentItem.sum) || 0;
+                const currentTag = getShape(currentSum);
+                const nums = currentItem.opennum || '';
+                const sumValue = currentItem.sum || 0;
+                const predictionData = data.slice(i + 1);
+
+                if (predictionData.length < 10) continue;
+
+                const result = comprehensiveOptimalKillAlgorithm(predictionData);
+
+                // 计算对错
+                const kill1Correct = result.killShape1 && currentTag !== result.killShape1;
+                const kill2Correct = result.killShape2 && currentTag !== result.killShape2;
+
+                const shapes = ['小双', '小单', '大单', '大双'];
+                let finalRecommend = shapes.filter(s =>
+                    s !== result.killShape1 && s !== result.killShape2 && s !== null && s !== undefined
+                ).join('、');
+
+                const finalCorrect = finalRecommend && finalRecommend.includes(currentTag);
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${currentItem.qihao || '--'}</td>
+                    <td style="font-weight: 600; color: var(--primary);">${nums ? `${nums}=${sumValue}` : '--+--=--'}</td>
+                    <td>${getTag(sumValue)}</td>
+                    <td style="font-size: 12px; color: #fbbf24;">${result.killShape1 || '--'}</td>
+                    <td class="${kill1Correct ? 'hit' : 'miss'}">${kill1Correct ? '对' : '错'}</td>
+                    <td style="font-size: 12px; color: #f59e0b;">${result.killShape2 || '--'}</td>
+                    <td class="${kill2Correct ? 'hit' : 'miss'}">${kill2Correct ? '对' : '错'}</td>
+                    <td style="font-size: 12px; color: #065f46;">${finalRecommend || '--'}</td>
+                    <td class="${finalCorrect ? 'hit' : 'miss'}">${finalCorrect ? '命中' : '未中'}</td>
+                    <td style="color: var(--text-light); font-size: 12px;">${formatTime(currentItem.opentime)}</td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+
+        // 计算算法12命中率（显示选中杀组的历史命中率）
+        function calculateHitRatesAlgorithm12() {
+            if (data.length < 10) return;
+
+            // 获取当前选中的2组杀组
+            const allKillGroups = calculateSingleKillGroupHitRates(data);
+            const top2KillGroups = allKillGroups.slice(0, 2);
+
+            const kill1Name = top2KillGroups[0] ? top2KillGroups[0].name : '';
+            const kill2Name = top2KillGroups[1] ? top2KillGroups[1].name : '';
+
+            const kill1HitRate = top2KillGroups[0] ? top2KillGroups[0].hitRate.toFixed(2) : '--';
+            const kill2HitRate = top2KillGroups[1] ? top2KillGroups[1].hitRate.toFixed(2) : '--';
+
+            // 计算综合命中率（两个杀组都杀对）
+            let combinedCorrect = 0;
+            let total = 0;
+
+            for (let i = 0; i < data.length - 1; i++) {
+                const actualItem = data[i];
+                const actualTag = getShape(parseInt(actualItem.sum) || 0);
+                const predictionData = data.slice(i + 1);
+
+                if (predictionData.length < 10) continue;
+
+                try {
+                    // 获取这两组杀组在当时的推荐
+                    let killShape1 = null;
+                    let killShape2 = null;
+
+                    // 根据杀组名称获取当时的形态
+                    if (kill1Name === '算法1杀形态1') {
+                        const result = killShapeAlgorithm(predictionData);
+                        killShape1 = result.killShape;
+                    } else if (kill1Name === '算法1杀形态2') {
+                        const result = killShapeAlgorithm2(predictionData);
+                        killShape1 = result.killShape;
+                    } else if (kill1Name === '算法2AI杀组1') {
+                        const result = aiIntegratedKillAlgorithm(predictionData);
+                        killShape1 = result.aiKillGroup1;
+                    } else if (kill1Name === '算法2AI杀组2') {
+                        const result = aiIntegratedKillAlgorithm(predictionData);
+                        killShape1 = result.aiKillGroup2;
+                    } else if (kill1Name === '算法3深度AI杀组1') {
+                        const result = deepAIIntegratedKillAlgorithm(predictionData);
+                        killShape1 = result.killShape1;
+                    } else if (kill1Name === '算法3深度AI杀组2') {
+                        const result = deepAIIntegratedKillAlgorithm(predictionData);
+                        killShape1 = result.killShape2;
+                    } else if (kill1Name === '交叉相加杀组') {
+                        const result = crossSumKillAlgorithm(predictionData);
+                        killShape1 = result.killShape;
+                    } else if (kill1Name.includes('杀组1')) {
+                        const num = parseInt(kill1Name.match(/算法(\d+)/)[1]);
+                        const result = generateAlgorithmPrediction(num, predictionData, '');
+                        killShape1 = result.killShape1;
+                    } else if (kill1Name.includes('杀组2')) {
+                        const num = parseInt(kill1Name.match(/算法(\d+)/)[1]);
+                        const result = generateAlgorithmPrediction(num, predictionData, '');
+                        killShape1 = result.killShape2;
+                    }
+
+                    if (kill2Name === '算法1杀形态1') {
+                        const result = killShapeAlgorithm(predictionData);
+                        killShape2 = result.killShape;
+                    } else if (kill2Name === '算法1杀形态2') {
+                        const result = killShapeAlgorithm2(predictionData);
+                        killShape2 = result.killShape;
+                    } else if (kill2Name === '算法2AI杀组1') {
+                        const result = aiIntegratedKillAlgorithm(predictionData);
+                        killShape2 = result.aiKillGroup1;
+                    } else if (kill2Name === '算法2AI杀组2') {
+                        const result = aiIntegratedKillAlgorithm(predictionData);
+                        killShape2 = result.aiKillGroup2;
+                    } else if (kill2Name === '算法3深度AI杀组1') {
+                        const result = deepAIIntegratedKillAlgorithm(predictionData);
+                        killShape2 = result.killShape1;
+                    } else if (kill2Name === '算法3深度AI杀组2') {
+                        const result = deepAIIntegratedKillAlgorithm(predictionData);
+                        killShape2 = result.killShape2;
+                    } else if (kill2Name === '交叉相加杀组') {
+                        const result = crossSumKillAlgorithm(predictionData);
+                        killShape2 = result.killShape;
+                    } else if (kill2Name.includes('杀组1')) {
+                        const num = parseInt(kill2Name.match(/算法(\d+)/)[1]);
+                        const result = generateAlgorithmPrediction(num, predictionData, '');
+                        killShape2 = result.killShape1;
+                    } else if (kill2Name.includes('杀组2')) {
+                        const num = parseInt(kill2Name.match(/算法(\d+)/)[1]);
+                        const result = generateAlgorithmPrediction(num, predictionData, '');
+                        killShape2 = result.killShape2;
+                    }
+
+                    // 判断是否都杀对
+                    const kill1Correct = killShape1 && actualTag !== killShape1;
+                    const kill2Correct = killShape2 && actualTag !== killShape2;
+
+                    if (kill1Correct && kill2Correct) {
+                        combinedCorrect++;
+                    }
+
+                    total++;
+                } catch (e) {
+                    console.error('计算算法12命中率错误:', e);
+                }
+            }
+
+            const combinedHitRate = total > 0 ? ((combinedCorrect / total) * 100).toFixed(2) : '--';
+
+            const kill1RateEl = document.getElementById('algo12-kill-1-hit-rate');
+            const kill2RateEl = document.getElementById('algo12-kill-2-hit-rate');
+            const combinedRateEl = document.getElementById('algo12-combined-hit-rate');
+
+            if (kill1RateEl) kill1RateEl.textContent = `${kill1HitRate}%`;
+            if (kill2RateEl) kill2RateEl.textContent = `${kill2HitRate}%`;
+            if (combinedRateEl) combinedRateEl.textContent = `${combinedHitRate}%`;
+        }
+    </script>
+</body>
+</html>
